@@ -30,7 +30,9 @@ wrangler.jsonc        Cloudflare Worker config (name, domain, flags)
 
 ## Picking up on another computer
 
-The Supabase project, `health` table, and Cloudflare deployment already exist, so on a new machine you only need:
+**With Claude Code:** clone the repo, open Claude Code in the folder, and say *"set this up"*. It reads [`CLAUDE.md`](CLAUDE.md), which has the full project state and setup steps.
+
+**By hand:** The Supabase project, `health` table, and Cloudflare deployment already exist, so on a new machine you only need:
 
 ```bash
 git clone https://github.com/1jeremylin24/patchmade.git

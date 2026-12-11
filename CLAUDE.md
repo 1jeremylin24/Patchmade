@@ -1,0 +1,60 @@
+# Patchmade: instructions for Claude
+
+Patchmade is a mass email sender for companies (CSV upload, contact lists, templates, campaigns).
+It is a **class project**: keep code simple and readable, and add comments where something isn't obvious.
+
+## Current state (as of 2026-12-11)
+
+- **Live:** https://patchmade.app (Cloudflare Worker `patchmade`, custom domain set in `wrangler.jsonc`).
+- **Supabase:** project ref `cngsdusqfqhszfyaprln` (`https://cngsdusqfqhszfyaprln.supabase.co`).
+  Migration `supabase/migrations/0001_init.sql` **has already been run**. The `health` table exists with one `ok` row.
+- **Pages:** `/` (home), `/dashboard` → Contacts / Templates / Campaigns (empty-state placeholders only), `/status` (Supabase health check). https://patchmade.app/status shows **Connected**.
+- **No real features yet.** Next likely work: auth (Supabase Auth + middleware), then CSV upload into a contacts table.
+
+## If the user says "set this up" on a new computer
+
+Do these in order and report what happened:
+
+1. Check `node -v` (needs 20+) and `pnpm -v`. If pnpm is missing, ask before running `npm install -g pnpm`.
+2. `pnpm install`
+3. **`.env.local` is not in git. Create it.** Copy `.env.example` to `.env.local`, then ask the user for the **publishable key**.
+   They find it in the Supabase dashboard → **Connect** (top of the project page) → **App Frameworks → Next.js**, or **Project Settings → API Keys**.
+   The URL is already known (above). Supabase labels the key `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, but **this code reads `NEXT_PUBLIC_SUPABASE_ANON_KEY`**. Put the value under that name.
+   **Never** use or store the `sb_secret_...` / `service_role` key. If the user pastes one, don't write it anywhere, and tell them to rotate it.
+4. Verify Supabase directly:
+   `curl -s "$NEXT_PUBLIC_SUPABASE_URL/rest/v1/health?select=message&limit=1" -H "apikey: $KEY"` should return `[{"message":"ok"}]`.
+5. Start `pnpm dev` in the background, `curl localhost:3000/status`, confirm it contains `Connected`, then stop the dev server.
+6. Cloudflare (only if they want to deploy from this machine): run `pnpm exec wrangler whoami`. If not logged in, run `pnpm exec wrangler login`. It opens their browser for one click.
+
+## Commands
+
+| Command | Notes |
+| --- | --- |
+| `pnpm dev` | Local dev at :3000 |
+| `pnpm build` / `pnpm lint` / `pnpm typecheck` | Run all three before saying work is done |
+| `pnpm preview` | Builds the Worker and runs it locally in workerd (:8787) |
+| `pnpm run deploy` | Deploys to Cloudflare / patchmade.app. **Must include `run`**: plain `pnpm deploy` is pnpm's own built-in command and does something else |
+
+## Rules from the user
+
+- **Ask before adding any dependency** beyond the existing stack (Next.js 15, React 19, TypeScript strict, Tailwind 4, @supabase/supabase-js, @supabase/ssr, @opennextjs/cloudflare, wrangler, ESLint).
+- **Do not commit or push until the user says so.** Remote: `origin` → github.com/1jeremylin24/patchmade, branch `main`.
+- **Never hardcode or commit Supabase keys.** Keys come only from env vars. `.env*` is git-ignored, except `.env.example`.
+- Deploying to production (`pnpm run deploy`) is outward-facing. Confirm with the user first unless they asked for it.
+
+## Gotchas we already hit
+
+- **`NEXT_PUBLIC_*` env vars are baked in at build time.** They must exist where the build runs (`.env.local` locally, or *build* variables in Cloudflare Workers Builds). Cloudflare runtime variables alone won't work.
+- **Don't add `export const runtime = "edge"`.** OpenNext doesn't support it. Pages run on the Node.js runtime inside the Worker (`nodejs_compat`).
+- `/status` must stay `export const dynamic = "force-dynamic"`, or it gets prerendered at build time and stops testing the live connection.
+- **TypeScript is pinned to 5.x.** Next 15 and typescript-eslint don't support TS 6.1+/7. Don't upgrade it.
+- `pnpm-workspace.yaml` `allowBuilds` lets esbuild/workerd/sharp run install scripts (pnpm blocks them by default).
+- **New migrations:** add `supabase/migrations/000N_name.sql`, make them safe to re-run (`if not exists`, `drop policy if exists`), enable RLS on every table, and have the user paste them into the Supabase SQL Editor (the Supabase CLI isn't installed).
+- After deleting a route file, a stale `.next/types` can make `tsc` fail. `rm -rf .next` fixes it.
+
+## Code layout
+
+- `app/`: App Router pages. Each route section has `loading.tsx` / `error.tsx` for loading and error states.
+- `components/`: small shared UI (`empty-state`, `error-panel`, `dashboard-nav`, `page-header`, `button-link`).
+- `lib/supabase/`: `env.ts` (reads env vars, returns null if missing), `server.ts` (server client using cookies), `client.ts` (browser client).
+- Design tokens are in `app/globals.css` (`@theme`): paper background, ink text, one orange accent (`accent`), hairline borders (`line`). Keep this plain direction. No gradients, no generic three-card heroes. Everything must work on phones and with a keyboard.
