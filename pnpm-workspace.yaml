@@ -1,0 +1,6 @@
+# pnpm blocks dependency install scripts by default.
+# These two need theirs: esbuild (bundler) and workerd (Cloudflare's local runtime, used by `pnpm preview`).
+allowBuilds:
+  esbuild: true
+  workerd: true
+  sharp: true

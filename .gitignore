@@ -1,0 +1,23 @@
+# dependencies
+/node_modules
+
+# next.js / build output
+/.next/
+/out/
+/build
+*.tsbuildinfo
+next-env.d.ts
+
+# cloudflare / opennext
+/.open-next/
+/.wrangler/
+
+# env files: never commit real keys
+.env*
+!.env.example
+.dev.vars*
+
+# misc
+.DS_Store
+npm-debug.log*
+pnpm-debug.log*

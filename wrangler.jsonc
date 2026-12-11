@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "patchmade",
+  // Built by `opennextjs-cloudflare build`
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  // Static files (JS, CSS, images) served straight from Cloudflare's edge
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  // Serve the app on the domain bought through Cloudflare.
+  // Cloudflare creates the DNS record and certificate on first deploy.
+  "routes": [{ "pattern": "patchmade.app", "custom_domain": true }],
+  "observability": { "enabled": true }
+}

@@ -1,2 +1,180 @@
 # Patchmade
-Patchmade is a mass email sender for companies.
+
+A mass email sender for companies: upload a CSV, manage contact lists, write templates, send campaigns.
+This is the starter: placeholder pages, a Supabase connection check, and Cloudflare deployment.
+
+**Stack:** Next.js 15 (App Router) · React 19 · TypeScript (strict) · Tailwind CSS 4 · Supabase · Cloudflare Workers via [OpenNext](https://opennext.js.org/cloudflare) · pnpm
+
+## Pages
+
+| Route | What it is |
+| --- | --- |
+| `/` | Product name, pitch, **Get started** button |
+| `/dashboard` | Redirects to Contacts. Sidebar with Contacts, Templates, Campaigns (empty states) |
+| `/status` | Reads one row from the Supabase `health` table and shows **Connected** or the error |
+
+## Project layout
+
+```
+app/                  Pages (App Router). loading.tsx / error.tsx = loading and error states
+  dashboard/          Sidebar layout + Contacts, Templates, Campaigns
+  status/             Supabase health check
+components/           Small shared UI pieces (empty state, error panel, nav)
+lib/supabase/         Supabase clients (server.ts for server code, client.ts for the browser)
+supabase/migrations/  SQL to run in your Supabase project
+open-next.config.ts   OpenNext adapter config (Next.js → Cloudflare Worker)
+wrangler.jsonc        Cloudflare Worker config (name, domain, flags)
+```
+
+---
+
+## Picking up on another computer
+
+The Supabase project, `health` table, and Cloudflare deployment already exist, so on a new machine you only need:
+
+```bash
+git clone https://github.com/1jeremylin24/patchmade.git
+cd patchmade
+pnpm install
+cp .env.example .env.local     # then paste the URL + publishable key (Supabase → Connect → Next.js)
+pnpm dev                       # http://localhost:3000/status should say Connected
+pnpm exec wrangler login       # only needed before your first deploy from this machine
+pnpm run deploy                # updates https://patchmade.app
+```
+
+`.env.local` is never committed, so you have to recreate it on each computer.
+
+## Setup
+
+You need **Node.js 20+** and **pnpm** (`npm install -g pnpm`).
+
+```bash
+pnpm install
+```
+
+### 1. Supabase project
+
+If you don't have a project yet, create one at <https://supabase.com/dashboard> → **New project**.
+
+Then get your keys. In the Supabase dashboard open your project → **Project Settings** → **API Keys** and copy:
+
+- **Project URL**, like `https://abcd1234.supabase.co`. It is also under **Project Settings → Data API**.
+- **anon** key (under "Legacy API keys") **or** the **publishable** key (`sb_publishable_...`). Either one works.
+  It goes in `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+
+> Never use the `service_role` / secret key here. It skips Row Level Security, and anything named `NEXT_PUBLIC_*` gets sent to the browser.
+
+### 2. Run the migration
+
+1. In the Supabase dashboard open **SQL Editor** → **New query**.
+2. Paste the full contents of [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql) and click **Run**.
+3. Check it: **Table Editor** → `health` should have one row with message `ok`.
+
+This creates the `health` table with one seed row and turns Row Level Security on. A policy lets anyone **read** it. Nobody can write to it with the public key.
+
+(Optional: if you use the [Supabase CLI](https://supabase.com/docs/guides/cli), `supabase link` then `supabase db push` runs the same file.)
+
+### 3. Environment variables (local)
+
+```bash
+cp .env.example .env.local
+```
+
+Open `.env.local` and paste your two values:
+
+```
+NEXT_PUBLIC_SUPABASE_URL=https://abcd1234.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOi...   # or sb_publishable_...
+```
+
+`.env.local` is git-ignored. Never commit it, and never paste keys into source files.
+
+### 4. Run locally
+
+```bash
+pnpm dev
+```
+
+Open <http://localhost:3000>, then <http://localhost:3000/status>. It should say **Connected**.
+
+To test the real Cloudflare runtime (workerd) on your machine instead of Node:
+
+```bash
+pnpm preview        # builds the Worker, serves it at http://localhost:8787
+```
+
+---
+
+## Deploy to Cloudflare
+
+### How the env vars reach Cloudflare (read this first)
+
+Next.js **copies `NEXT_PUBLIC_*` values into the code when it builds**. That means:
+
+- The variables must exist **wherever `pnpm build` / `pnpm run deploy` runs**.
+- Adding them only under the Worker's runtime **Variables** in the Cloudflare dashboard is **not enough**. The app was already built without them, and `/status` will say they are not set.
+
+### Option A: deploy from your laptop (simplest)
+
+```bash
+pnpm exec wrangler login   # one time: opens a browser to log in to Cloudflare
+pnpm run deploy            # builds with your .env.local and uploads the Worker
+```
+
+`wrangler.jsonc` attaches the Worker to **patchmade.app** as a custom domain:
+
+```jsonc
+"routes": [{ "pattern": "patchmade.app", "custom_domain": true }]
+```
+
+On the first deploy Cloudflare creates the DNS record and HTTPS certificate. This only works because the domain is in the same Cloudflare account you logged in with. If the domain already has a DNS record for the bare `patchmade.app` (left over from a parking page, for example), delete that record in **DNS → Records** first, or the deploy fails.
+
+Then open <https://patchmade.app/status>. **Connected** means Cloudflare and Supabase are talking.
+
+To also serve `www.patchmade.app`, add `{ "pattern": "www.patchmade.app", "custom_domain": true }` to `routes`.
+
+### Option B: auto-deploy from GitHub (Workers Builds)
+
+Use this to deploy on every push to the `patchmade` GitHub repo.
+
+1. Push this code to GitHub. `.env.local` is ignored, so your keys stay local.
+2. Cloudflare dashboard → **Workers & Pages** → **Create** → **Import a repository** → pick `patchmade`.
+3. Build settings:
+   - Build command: `pnpm exec opennextjs-cloudflare build`
+   - Deploy command: `pnpm exec opennextjs-cloudflare deploy`
+4. Under **Settings → Build → Variables and secrets**, add **both** `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+   These are **build** variables, which is what Next.js needs. Runtime variables are not enough (see above).
+5. Trigger a build (push a commit or click **Retry build**), then check `/status`.
+
+The Worker name in the dashboard must match `"name": "patchmade"` in `wrangler.jsonc`.
+
+---
+
+## Scripts
+
+| Command | What it does |
+| --- | --- |
+| `pnpm dev` | Local dev server (Node) at :3000 |
+| `pnpm build` | Next.js production build |
+| `pnpm preview` | Build the Cloudflare Worker and run it locally in workerd at :8787 |
+| `pnpm run deploy` | Build the Worker and deploy it to Cloudflare. Use `run`: plain `pnpm deploy` is a different, built-in pnpm command |
+| `pnpm lint` | ESLint |
+| `pnpm typecheck` | TypeScript check (`tsc --noEmit`) |
+| `pnpm cf-typegen` | Generate types for Cloudflare bindings (when you add KV, R2, etc.) |
+
+## Troubleshooting `/status`
+
+| Message | Fix |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL or ... is not set` | Env vars weren't there at **build** time. Add them and rebuild/redeploy. |
+| `relation "public.health" does not exist` | The migration hasn't run. Do step 2. |
+| `permission denied for table health` | The `grant` / policy part of the migration didn't run. Re-run the whole file (safe to run more than once). |
+| `Invalid API key` | Wrong key copied. Use anon or publishable, from the same project as the URL. |
+| **Connected, no data** | Table exists but is empty: `insert into public.health (message) values ('ok');` |
+| `Network connection failed` | URL typo, or the Supabase project is paused (free projects pause when idle). |
+
+## Notes
+
+- `pnpm-workspace.yaml` allows install scripts for `esbuild`, `workerd`, and `sharp`. pnpm blocks them by default, and wrangler/OpenNext need them.
+- TypeScript is pinned to 5.x because Next.js 15 and typescript-eslint don't support TypeScript 6.1+ / 7 yet.
+- `next.config.ts` calls `initOpenNextCloudflareForDev()` so `pnpm dev` can use Cloudflare bindings later.

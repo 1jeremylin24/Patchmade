@@ -1,0 +1,35 @@
+@import "tailwindcss";
+
+/*
+  Design tokens. One plain direction: paper, ink, and a single signal-orange accent.
+  Use them in Tailwind classes as e.g. bg-paper, text-ink, border-line, text-accent.
+*/
+@theme {
+  --color-paper: #f7f5f0;     /* page background */
+  --color-surface: #ffffff;   /* raised areas (sidebar, panels) */
+  --color-ink: #1b1a17;       /* main text */
+  --color-muted: #5f5b53;     /* secondary text (passes WCAG AA on paper) */
+  --color-line: #dedad1;      /* hairline borders */
+  --color-accent: #c2410c;    /* buttons, active nav, focus */
+  --color-accent-ink: #9a3412;/* accent hover */
+  --color-ok: #166534;        /* "Connected" */
+  --color-bad: #b91c1c;       /* errors */
+
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+/* Visible keyboard focus everywhere; mouse clicks don't show the ring. */
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
