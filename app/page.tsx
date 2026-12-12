@@ -7,7 +7,6 @@ export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 // Keep this honest: move a feature out of this list only when it works on the live site.
 const planned = [
-  ["Write", "Build reusable templates that people using screen readers can read too."],
   ["Check", "See who will get the email, and what looks wrong, before it goes out."],
   ["Undo", "Every send waits a few minutes, so you can take it back."],
   ["Learn", "Read a report that says what happened without guessing from open rates."],
@@ -46,6 +45,10 @@ export default function HomePage() {
           Importing contacts. Upload a CSV of test addresses and get a plain summary: who is ready, who looks mistyped,
           and who unsubscribed and stays off. You can search your contacts, export them, and stop emailing someone for
           good.
+        </p>
+        <p className="mt-3 max-w-xl text-muted">
+          Writing templates. Build an email from simple blocks, preview it on a phone or as plain text, and see what to
+          fix, such as a missing image description.
         </p>
 
         <h2 className="mt-12 text-xl font-semibold tracking-tight">What we plan to build next</h2>

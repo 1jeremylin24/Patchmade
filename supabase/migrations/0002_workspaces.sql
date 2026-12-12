@@ -10,6 +10,8 @@ create table if not exists public.organizations (
   id         uuid primary key default gen_random_uuid(),
   name       text not null check (char_length(name) between 1 and 100),
   is_demo    boolean not null default true,
+  -- US law requires a real postal address in every marketing email, so templates put this in the footer.
+  postal_address text not null default '' check (char_length(postal_address) <= 300),
   expires_at timestamptz, -- set for guest workspaces; null means it stays
   created_at timestamptz not null default now()
 );
@@ -64,9 +66,9 @@ create policy "Members read memberships" on public.memberships
 
 -- The signed-in person's workspace (the oldest one, until there is a way to switch).
 create or replace function public.my_workspace()
-returns table (id uuid, name text, is_demo boolean, expires_at timestamptz, role text)
+returns table (id uuid, name text, postal_address text, is_demo boolean, expires_at timestamptz, role text)
 language sql stable security invoker set search_path = '' as $$
-  select o.id, o.name, o.is_demo, o.expires_at, m.role
+  select o.id, o.name, o.postal_address, o.is_demo, o.expires_at, m.role
   from public.memberships m join public.organizations o on o.id = m.org_id
   where m.user_id = (select auth.uid())
   order by o.created_at, o.id

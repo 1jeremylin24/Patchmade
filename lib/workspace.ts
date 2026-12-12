@@ -9,6 +9,7 @@ export type Supabase = Awaited<ReturnType<typeof createSupabaseServerClient>>;
 const workspaceSchema = z.object({
   id: z.uuid(),
   name: z.string(),
+  postal_address: z.string(),
   is_demo: z.boolean(),
   expires_at: z.string().nullable(),
   role: z.enum(["owner", "editor", "viewer"]),

@@ -231,8 +231,8 @@ begin
   order by o.created_at limit 1;
   if v_org is not null then return v_org; end if;
 
-  insert into public.organizations (name, is_demo, expires_at)
-    values ('Riverside Community Garden', true, case when v_guest then now() + interval '24 hours' end)
+  insert into public.organizations (name, postal_address, is_demo, expires_at)
+    values ('Riverside Community Garden', '100 Example Street, Springfield, IL 62701', true, case when v_guest then now() + interval '24 hours' end)
     returning id into v_org;
   insert into public.memberships (org_id, user_id, role) values (v_org, v_user, 'owner');
 

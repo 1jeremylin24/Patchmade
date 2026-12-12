@@ -11,7 +11,8 @@ const csp = [
   // challenges.cloudflare.com is Turnstile, the bot check on the demo page.
   `script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data:",
+  // Email templates can show images from any secure website.
+  "img-src 'self' data: https:",
   `connect-src 'self' https://*.supabase.co${isDev ? " ws:" : ""}`,
   "frame-src https://challenges.cloudflare.com",
   "object-src 'none'",

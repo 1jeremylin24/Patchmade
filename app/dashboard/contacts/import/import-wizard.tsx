@@ -40,6 +40,7 @@ export function ImportWizard({ demo, lists }: { demo: boolean; lists: string[] }
   const [pending, startTransition] = useTransition();
   const heading = useRef<HTMLHeadingElement>(null);
   const firstRender = useRef(true);
+  const fileInput = useRef<HTMLInputElement>(null);
 
   // Each step replaces the last one, so move focus there. Otherwise screen reader and
   // keyboard users are left on a button that no longer exists.
@@ -47,6 +48,13 @@ export function ImportWizard({ demo, lists }: { demo: boolean; lists: string[] }
     if (firstRender.current) firstRender.current = false;
     else heading.current?.focus();
   }, [step]);
+
+  // On a slow connection someone can choose a file before this code has loaded, and the browser
+  // doesn't tell us about it again. Replay the choice so it isn't lost.
+  useEffect(() => {
+    const input = fileInput.current;
+    if (input?.files?.length) input.dispatchEvent(new Event("change", { bubbles: true }));
+  }, []);
 
   const review = useMemo(
     () => (csv && columns.email >= 0 ? reviewRows(csv.rows, columns, { demo, fixes }) : { ready: [], problems: [] }),
@@ -175,6 +183,7 @@ export function ImportWizard({ demo, lists }: { demo: boolean; lists: string[] }
             </label>
             <input
               id="file"
+              ref={fileInput}
               type="file"
               accept=".csv,text/csv,text/plain"
               aria-describedby="file-help"

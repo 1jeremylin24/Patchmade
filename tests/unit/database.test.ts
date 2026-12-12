@@ -23,16 +23,23 @@ beforeAll(async () => {
   db = await createDatabase();
 }, 60_000);
 
+async function saveTemplate(user: User, org: string, id: string | null = null): Promise<string> {
+  const [row] = await as(user, "select save_template($1, $2, 'News', 'Hello', '', '[]'::jsonb) as id", [org, id]);
+  return String(row!.id);
+}
+
 beforeEach(async () => {
   await db.exec("delete from auth.users; delete from public.organizations;");
   alice = await addUser(db);
   bob = await addUser(db);
   aliceOrg = await workspace(alice);
   bobOrg = await workspace(bob);
+  await saveTemplate(alice, aliceOrg);
+  await saveTemplate(bob, bobOrg);
 });
 
 describe("company separation", () => {
-  const tables = ["organizations", "memberships", "lists", "contacts", "list_contacts", "suppressions"];
+  const tables = ["organizations", "memberships", "lists", "contacts", "list_contacts", "suppressions", "templates"];
 
   test("every public table has Row Level Security, and the tests below cover all of them", async () => {
     const { rows } = await db.query<{ relname: string; relrowsecurity: boolean }>(
@@ -93,6 +100,26 @@ describe("company separation", () => {
        and has_function_privilege('anon', p.oid, 'execute')`,
     );
     expect(rows).toEqual([]);
+  });
+});
+
+describe("templates", () => {
+  test("another company's template cannot be changed, moved or deleted", async () => {
+    const id = await saveTemplate(alice, aliceOrg);
+    await expect(saveTemplate(bob, aliceOrg)).rejects.toThrow(/cannot change/);
+    await expect(saveTemplate(bob, aliceOrg, id)).rejects.toThrow(/cannot change/);
+    await expect(saveTemplate(bob, bobOrg, id)).rejects.toThrow(/no longer exists/);
+    expect(await as(bob, "select delete_template($1) as ok", [id])).toEqual([{ ok: false }]);
+    expect(await as(alice, "select org_id from templates where id = $1", [id])).toEqual([{ org_id: aliceOrg }]);
+  });
+
+  test("saving again updates the same template, and oversized ones are refused", async () => {
+    const id = await saveTemplate(alice, aliceOrg);
+    expect(await saveTemplate(alice, aliceOrg, id)).toBe(id);
+    const huge = JSON.stringify([{ type: "text", text: "x".repeat(100_001) }]);
+    await expect(
+      as(alice, "select save_template($1, null, 'Big', 'Hi', '', $2::jsonb)", [aliceOrg, huge]),
+    ).rejects.toThrow(/check constraint/);
   });
 });
 

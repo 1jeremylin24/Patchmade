@@ -24,6 +24,7 @@ async function finishImport(page: Page, list: string): Promise<void> {
 }
 
 async function expectAccessible(page: Page): Promise<void> {
+  await expect(page).toHaveTitle(/./); // it can arrive a moment after the page
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();
@@ -116,6 +117,17 @@ test("unreadable files get an explanation, and fixing the file works", async ({ 
   await input.setInputFiles(csv("name\nAnn"));
   await page.getByRole("button", { name: "Check contacts" }).click();
   await expect(alert).toContainText("Choose the column");
+});
+
+test("a file chosen before the page has finished loading is not lost", async ({ page }) => {
+  await startDemo(page);
+  await page.route("**/*.js", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await route.continue();
+  });
+  await page.goto("/dashboard/contacts/import", { waitUntil: "commit" });
+  await page.getByLabel("CSV file").setInputFiles(csv("email\na@example.com"));
+  await expect(page.getByRole("heading", { name: "Step 2 of 3" })).toBeVisible({ timeout: 15_000 });
 });
 
 test("markup in a name is shown as text", async ({ page }) => {

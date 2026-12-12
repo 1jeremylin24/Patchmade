@@ -4,11 +4,9 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { MAX_ROWS } from "@/lib/contact-import";
 import { consentSourceSchema, MAX_ROWS_PER_REQUEST } from "@/lib/contacts";
+import { TRY_AGAIN, type Result } from "@/lib/result";
 import { requireWorkspace } from "@/lib/workspace";
 
-export type Result<T> = { ok: true; data: T } | { ok: false; error: string };
-
-const TRY_AGAIN = "Something went wrong and nothing was saved. Please try again.";
 const email = z.string().max(254);
 
 const statusSchema = z.array(z.object({ email: z.string(), status: z.enum(["blocked", "existing"]) }));
