@@ -182,3 +182,11 @@ test("pretend results work once, only on delivered mail, only in demos, and only
   expect(await value(alice, "select reason from suppressions where email = 'ben.hartley@example.com'")).toBe("bounced");
   expect(await as(bob, "select * from list_recipients($1, $2, 50)", [org, id])).toEqual([]);
 });
+
+test("the simulator never touches a real customer's campaign", async () => {
+  const id = await create();
+  await makeDue(id);
+  await db.query("update organizations set is_demo = false where id = $1", [org]);
+  await run();
+  expect(await report(id)).toMatchObject({ status: "scheduled", queued: 7 });
+});

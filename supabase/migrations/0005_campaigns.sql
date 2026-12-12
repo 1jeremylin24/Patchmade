@@ -150,6 +150,8 @@ begin
   for v in
     select * from public.campaigns c
     where c.status in ('scheduled', 'sending') and c.send_at <= now()
+      -- Made-up results must never touch a real customer's campaign or block their contacts.
+      and exists (select 1 from public.organizations o where o.id = c.org_id and o.is_demo)
     order by c.send_at
     for update skip locked -- a second run at the same moment leaves these alone
   loop

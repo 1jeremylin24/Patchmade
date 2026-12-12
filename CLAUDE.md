@@ -9,6 +9,7 @@ It is a **class project**: keep code simple and readable, and add comments where
 - **Supabase:** project ref `cngsdusqfqhszfyaprln` (`https://cngsdusqfqhszfyaprln.supabase.co`).
   Migration `supabase/migrations/0001_init.sql` **has already been run**. The `health` table exists with one `ok` row.
 - **Built, tested locally, not deployed as of 2026-12-11:** guest demo, contacts and CSV import, templates, campaigns, unsubscribe. The live site still runs the old starter until the user deploys.
+- **What is safe to deploy:** commit `6cd1c6e` (phases 0 and 1) at any time. Anything later only after the demo setup in README is done on the live Supabase project, because its home page offers the demo.
 - **Migrations 0002 to 0006 have not been run on any Supabase project yet.** Once one has been run on the live project, never edit it; add a new file instead.
 - **Sending is simulated** by `private.process_campaigns()` in SQL. There is no email provider and no key for one. Keep it that way until Part B of the plan.
 - **The plan** is `research/plan/Patchmade build plan.md`, and the user's own to-do list is `research/plan/Your manual steps.md`. Both are private and exist only on the user's computer.
