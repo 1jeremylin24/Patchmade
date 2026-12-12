@@ -7,7 +7,6 @@ export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 // Keep this honest: move a feature out of this list only when it works on the live site.
 const planned = [
-  ["Unsubscribe", "A one-click way for people to leave a list, with no sign-in."],
   ["Share", "Ask a second person to approve a campaign before it goes out."],
   ["Send", "Real email, once we can do it safely."],
 ] as const;
@@ -52,7 +51,7 @@ export default function HomePage() {
         </p>
         <p className="mt-3 max-w-xl text-muted">
           Practice campaigns. See who would get an email and what looks wrong, send it, and change your mind for five
-          minutes. Sending is simulated, and so is the report that follows.
+          minutes. Sending is simulated, and so is the report that follows. The unsubscribe page works for real.
         </p>
 
         <h2 className="mt-12 text-xl font-semibold tracking-tight">What we plan to build next</h2>

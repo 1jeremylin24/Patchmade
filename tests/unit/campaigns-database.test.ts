@@ -143,3 +143,42 @@ test("another company cannot see, create, stop or run campaigns", async () => {
   await expect(as(alice, "update campaigns set status = 'sent'")).rejects.toThrow(/permission denied/);
   await expect(as(alice, "delete from campaign_recipients")).rejects.toThrow(/permission denied/);
 });
+
+test("a visitor with the link can unsubscribe, twice is harmless, and later campaigns skip them", async () => {
+  const id = await create();
+  const later = await create();
+  const token = await value(alice, "select token from campaign_recipients where campaign_id = $1 and email = 'ben.hartley@example.com'", [id]);
+  const visitor = (sql: string, param: unknown) => queryAs(db, null, sql, [param]);
+
+  expect(await visitor("select * from unsubscribe_details($1)", token)).toEqual([
+    { sender_name: "Riverside Community Garden", masked_email: "b***@example.com", done: false },
+  ]);
+  expect(await visitor("select unsubscribe($1) as ok", randomUUID())).toEqual([{ ok: false }]);
+  expect(await visitor("select unsubscribe($1) as ok", token)).toEqual([{ ok: true }]);
+  expect(await visitor("select unsubscribe($1) as ok", token)).toEqual([{ ok: true }]);
+  expect(await visitor("select * from unsubscribe_details($1)", token)).toMatchObject([{ done: true }]);
+
+  await makeDue(later);
+  await run();
+  expect(await report(later)).toMatchObject({ skipped: 1 });
+  expect(await value(alice, "select recipients from preview_audience($1, $2)", [org, list])).toBe(6);
+  // Bob's garden has a Ben too, and he only left Alice's list.
+  expect(await as(bob, "select 1 from suppressions where email = 'ben.hartley@example.com'")).toEqual([]);
+});
+
+test("pretend results work once, only on delivered mail, only in demos, and only for the owner", async () => {
+  const id = await create();
+  const pretend = (user: User) => value(user, "select pretend_result($1, 'ben.hartley@example.com', 'bounced')", [id]);
+  expect(await pretend(alice)).toBe(false);
+  await makeDue(id);
+  await run();
+  await db.query("update campaign_recipients set status = 'delivered' where campaign_id = $1", [id]);
+  expect(await pretend(bob)).toBe(false);
+  await db.query("update organizations set is_demo = false where id = $1", [org]);
+  expect(await pretend(alice)).toBe(false);
+  await db.query("update organizations set is_demo = true where id = $1", [org]);
+  expect(await pretend(alice)).toBe(true);
+  expect(await pretend(alice)).toBe(false);
+  expect(await value(alice, "select reason from suppressions where email = 'ben.hartley@example.com'")).toBe("bounced");
+  expect(await as(bob, "select * from list_recipients($1, $2, 50)", [org, id])).toEqual([]);
+});

@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LocalTime } from "@/components/local-time";
-import { getCampaigns, STATUS, type Campaign } from "@/lib/campaigns";
+import { getCampaigns, getRecipients, STATUS, type Campaign } from "@/lib/campaigns";
 import { requireWorkspace } from "@/lib/workspace";
 import { CampaignProgress } from "./campaign-progress";
+import { Recipients } from "./recipients";
 
 export const metadata: Metadata = { title: "Campaign" };
 
@@ -21,12 +22,28 @@ function reportRows(c: Campaign): Row[] {
   return rows.filter(([label, count]) => count > 0 || label === "Delivered");
 }
 
+/** One plain suggestion, or nothing when all is well. Very small numbers don't mean much, so they're ignored. */
+function advice(c: Campaign): string | null {
+  const handled = c.delivered + c.bounced + c.complained;
+  if (handled < 50) return null;
+  if (c.complained / handled > 0.003) {
+    return "More than 3 in 1,000 people marked this as spam, which is Gmail's limit. Before you send again, make sure everyone on this list asked to hear from you.";
+  }
+  if (c.bounced / handled > 0.04) {
+    return "A lot of these addresses don't work, which can mean the list is old. We've taken them off, so your next campaign should do better.";
+  }
+  return null;
+}
+
 export default async function CampaignPage({ params }: { params: Promise<{ id: string }> }) {
   const { supabase, workspace } = await requireWorkspace();
   const { id } = await params;
   const campaign = (await getCampaigns(supabase, workspace.id)).find((c) => c.id === id);
   if (!campaign) notFound();
   const { status, recipients, queued } = campaign;
+  const started = status === "sending" || status === "sent" || status === "stopped";
+  const people = started ? await getRecipients(supabase, workspace.id, id) : [];
+  const tip = advice(campaign);
 
   return (
     <div className="max-w-2xl">
@@ -49,7 +66,7 @@ export default async function CampaignPage({ params }: { params: Promise<{ id: s
       )}
       {status === "cancelled" && <p className="mt-4">You cancelled this before anything was sent.</p>}
 
-      {(status === "sending" || status === "sent" || status === "stopped") && (
+      {started && (
         <section aria-labelledby="report" className="mt-10">
           <h2 id="report" className="text-lg font-semibold">
             What happened
@@ -67,7 +84,21 @@ export default async function CampaignPage({ params }: { params: Promise<{ id: s
               </div>
             ))}
           </dl>
+          {campaign.unsubscribed > 0 && (
+            <p className="mt-4 text-sm">
+              {campaign.unsubscribed} {campaign.unsubscribed === 1 ? "person" : "people"} unsubscribed. They won&apos;t
+              get another campaign from you.
+            </p>
+          )}
+          {tip && <p className="mt-4 border-l-2 border-accent pl-4 text-sm">{tip}</p>}
         </section>
+      )}
+      {started && (
+        <Recipients
+          campaign={campaign}
+          recipients={people}
+          canPretend={workspace.is_demo && workspace.role !== "viewer" && status !== "sending"}
+        />
       )}
     </div>
   );

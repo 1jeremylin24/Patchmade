@@ -131,3 +131,42 @@ test("another guest's campaign address shows Not found", async ({ page, browser 
   await expect(other.getByRole("heading", { name: "Page not found" })).toBeVisible();
   await context.close();
 });
+
+test("unsubscribing from a campaign blocks the next one", async ({ page, browser, request }) => {
+  await startWithTemplate(page);
+  await check(page);
+  await page.getByRole("button", { name: "Send to 7 people" }).click();
+  await expect(page.getByRole("timer")).toBeVisible();
+  await skipAhead(page);
+  await expect(page.getByText("7 of 7 people handled")).toBeVisible({ timeout: 15_000 });
+  const link = (email: string) =>
+    page.getByRole("link", { name: `Open their unsubscribe page: ${email}` }).getAttribute("href");
+  const [ben, amara] = [await link("ben.hartley@example.com"), await link("amara.okafor@example.com")];
+
+  // Someone else entirely: no login, no cookies.
+  const context = await browser.newContext();
+  const visitor = await context.newPage();
+  await visitor.goto(ben!);
+  await expect(visitor.getByRole("heading", { name: "Stop getting email from Riverside Community Garden?" })).toBeVisible();
+  await expectAccessible(visitor);
+  await visitor.reload(); // opening the page, as a scanner would, must not unsubscribe anyone
+  await visitor.getByRole("button", { name: "Unsubscribe" }).click();
+  await expect(visitor.getByRole("heading", { name: "You're unsubscribed" })).toBeVisible();
+  await visitor.goto("/unsubscribe/nonsense");
+  await expect(visitor.getByRole("heading", { name: "This link doesn't work" })).toBeVisible();
+  await context.close();
+
+  // What a mail app's own Unsubscribe button sends.
+  const oneClick = await request.post(`/api${amara}`, { form: { "List-Unsubscribe": "One-Click" }, maxRedirects: 0 });
+  expect(oneClick.status()).toBe(200);
+  expect((await request.post("/api/unsubscribe/nonsense")).status()).toBe(404);
+
+  await page.getByRole("button", { name: "Pretend it bounced: chitra.rao@example.org" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Pretend it bounced" }).click();
+  await expect(page.getByText("2 people unsubscribed.")).toBeVisible();
+  await expect(page.getByRole("term").filter({ hasText: "Bounced" })).toBeVisible();
+  await expectAccessible(page);
+
+  await check(page);
+  await expect(page.getByRole("heading", { name: "This goes to 4 people" })).toBeVisible();
+});

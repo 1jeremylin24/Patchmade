@@ -68,3 +68,20 @@ export async function stopCampaign(id: string): Promise<Result<null>> {
   if (data === null) return { ok: false, error: "It was too late to stop this campaign. It had already finished." };
   return { ok: true, data: null };
 }
+
+const pretendInput = z.object({ campaign: z.uuid(), email: z.string().max(254), result: z.enum(["bounced", "complained"]) });
+
+/** Demo only: shows what a bounce or a spam complaint does. The database refuses it anywhere else. */
+export async function pretendResult(input: z.infer<typeof pretendInput>): Promise<Result<null>> {
+  const parsed = pretendInput.safeParse(input);
+  if (!parsed.success) return { ok: false, error: TRY_AGAIN };
+  const { supabase } = await requireWorkspace();
+  const { data, error } = await supabase.rpc("pretend_result", {
+    p_campaign: parsed.data.campaign,
+    p_email: parsed.data.email,
+    p_result: parsed.data.result,
+  });
+  if (error || data !== true) return { ok: false, error: TRY_AGAIN };
+  revalidatePath("/dashboard/campaigns", "layout");
+  return { ok: true, data: null };
+}

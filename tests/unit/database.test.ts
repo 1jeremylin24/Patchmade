@@ -96,12 +96,12 @@ describe("company separation", () => {
     await expect(as(bob, importSql, [aliceOrg, "List", people("x@example.com")])).rejects.toThrow(/cannot import/);
   });
 
-  test("visitors who are not signed in cannot call any function", async () => {
+  test("visitors who are not signed in can only unsubscribe", async () => {
     const { rows } = await db.query(
       `select p.proname from pg_proc p where p.pronamespace = 'public'::regnamespace
-       and has_function_privilege('anon', p.oid, 'execute')`,
+       and has_function_privilege('anon', p.oid, 'execute') order by 1`,
     );
-    expect(rows).toEqual([]);
+    expect(rows).toEqual([{ proname: "unsubscribe" }, { proname: "unsubscribe_details" }]);
   });
 });
 

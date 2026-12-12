@@ -31,6 +31,9 @@ create table if not exists public.campaign_recipients (
   last_name    text not null default '',
   status       text not null default 'queued' check (status in ('queued', 'delivered', 'bounced', 'complained', 'skipped')),
   processed_at timestamptz,
+  -- Goes in this person's unsubscribe link.
+  token        uuid not null unique default gen_random_uuid(),
+  unsubscribed_at timestamptz,
   -- One row per person per campaign. This is what makes a double send impossible.
   primary key (campaign_id, email),
   foreign key (org_id, campaign_id) references public.campaigns (org_id, id) on delete cascade
@@ -184,7 +187,7 @@ revoke all on function private.process_campaigns(int) from public;
 
 create or replace function public.list_campaigns(p_org uuid)
 returns table (id uuid, status text, send_at timestamptz, finished_at timestamptz, template_name text, list_name text,
-               subject text, recipients int, queued int, delivered int, bounced int, complained int, skipped int)
+               subject text, recipients int, queued int, delivered int, bounced int, complained int, skipped int, unsubscribed int)
 language sql stable security invoker set search_path = '' as $$
   select c.id, c.status, c.send_at, c.finished_at, c.template_name, c.list_name, c.subject,
     count(r.email)::int,
@@ -192,7 +195,8 @@ language sql stable security invoker set search_path = '' as $$
     (count(*) filter (where r.status = 'delivered'))::int,
     (count(*) filter (where r.status = 'bounced'))::int,
     (count(*) filter (where r.status = 'complained'))::int,
-    (count(*) filter (where r.status = 'skipped'))::int
+    (count(*) filter (where r.status = 'skipped'))::int,
+    (count(*) filter (where r.unsubscribed_at is not null))::int
   from public.campaigns c left join public.campaign_recipients r on r.campaign_id = c.id
   where c.org_id = p_org
   group by c.id

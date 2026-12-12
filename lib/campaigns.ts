@@ -15,6 +15,7 @@ const campaignSchema = z.object({
   bounced: z.number(),
   complained: z.number(),
   skipped: z.number(),
+  unsubscribed: z.number(),
 });
 export type Campaign = z.infer<typeof campaignSchema>;
 
@@ -31,4 +32,21 @@ export async function getCampaigns(supabase: Supabase, org: string): Promise<Cam
   const { data, error } = await supabase.rpc("list_campaigns", { p_org: org });
   if (error) throw new Error("We couldn't load your campaigns. Please try again.");
   return z.array(campaignSchema).parse(data);
+}
+
+const recipientSchema = z.object({
+  email: z.string(),
+  first_name: z.string(),
+  last_name: z.string(),
+  status: z.enum(["queued", "delivered", "bounced", "complained", "skipped"]),
+  unsubscribed: z.boolean(),
+  token: z.uuid(),
+});
+export type Recipient = z.infer<typeof recipientSchema>;
+
+/** The first 50 people, with anyone who bounced, complained or unsubscribed at the top. */
+export async function getRecipients(supabase: Supabase, org: string, campaign: string): Promise<Recipient[]> {
+  const { data, error } = await supabase.rpc("list_recipients", { p_org: org, p_campaign: campaign, p_limit: 50 });
+  if (error) throw new Error("We couldn't load the people in this campaign. Please try again.");
+  return z.array(recipientSchema).parse(data);
 }
