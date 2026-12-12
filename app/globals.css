@@ -30,6 +30,9 @@ body {
   outline-offset: 2px;
 }
 
+/* Keeps a focused field from hiding behind the save bar at the bottom of the template editor. */
+html { scroll-padding-bottom: 7rem; }
+
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }

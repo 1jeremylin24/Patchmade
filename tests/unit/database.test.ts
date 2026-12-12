@@ -46,7 +46,9 @@ describe("company separation", () => {
       "select relname, relrowsecurity from pg_class where relnamespace = 'public'::regnamespace and relkind in ('r', 'p')",
     );
     expect(rows.filter((r) => !r.relrowsecurity)).toEqual([]);
-    expect(rows.map((r) => r.relname).sort()).toEqual([...tables, "health"].sort());
+    // Campaign tables are covered in campaigns-database.test.ts.
+    const others = ["health", "campaigns", "campaign_recipients"];
+    expect(rows.map((r) => r.relname).sort()).toEqual([...tables, ...others].sort());
   });
 
   test.each(tables)("%s: people see only their own rows, visitors see nothing", async (table) => {
