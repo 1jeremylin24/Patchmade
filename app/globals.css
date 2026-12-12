@@ -1,35 +1,68 @@
 @import "tailwindcss";
 
 /*
-  Design tokens. One plain direction: paper, ink, and a single signal-orange accent.
-  Use them in Tailwind classes as e.g. bg-paper, text-ink, border-line, text-accent.
+  Design tokens. A club flyer on a clean page: white, one strong orange, dark ink.
+  Highlighter yellow (mark) means exactly one thing: "look here, something needs fixing".
+  The full system is described in DESIGN.md.
 */
 @theme {
-  --color-paper: #f7f5f0;     /* page background */
-  --color-surface: #ffffff;   /* raised areas (sidebar, panels) */
-  --color-ink: #1b1a17;       /* main text */
-  --color-muted: #5f5b53;     /* secondary text (passes WCAG AA on paper) */
-  --color-line: #dedad1;      /* hairline borders */
-  --color-accent: #c2410c;    /* buttons, active nav, focus */
-  --color-accent-ink: #9a3412;/* accent hover */
-  --color-ok: #166534;        /* "Connected" */
-  --color-bad: #b91c1c;       /* errors */
+  --color-paper: #ffffff;      /* page background */
+  --color-surface: #ffffff;    /* fields, dialogs, the email itself */
+  --color-wash: #f4f5f7;       /* sidebar and quiet panels */
+  --color-ink: #171a24;        /* main text */
+  --color-muted: #545b6b;      /* secondary text: 6.9:1 on white, 6.3:1 on wash */
+  --color-line: #dde0e7;       /* dividers */
+  --color-accent: #c2410c;     /* brand orange: 5.2:1 with white text */
+  --color-accent-ink: #9a3412; /* links, and orange buttons on hover */
+  --color-mark: #ffe066;       /* highlighter, always under ink text */
+  --color-ok: #17663a;
+  --color-bad: #a3123b;        /* errors. Leans pink so it can't be mistaken for the brand orange */
 
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-sans: var(--font-atkinson), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-familjen), var(--font-atkinson), ui-sans-serif, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
   background: var(--color-paper);
   color: var(--color-ink);
+  -webkit-tap-highlight-color: transparent;
 }
 
-/* Visible keyboard focus everywhere; mouse clicks don't show the ring. */
+h1, h2, h3 { text-wrap: balance; }
+p, li { text-wrap: pretty; }
+
+::selection { background: var(--color-mark); color: var(--color-ink); }
+:root { accent-color: var(--color-accent); caret-color: var(--color-accent); }
+a { text-underline-offset: 0.2em; }
+
+/* Visible keyboard focus everywhere; mouse clicks don't show the ring.
+   The white gap keeps the ring visible on orange as well as on white. */
 :focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 3px solid var(--color-ink);
   outline-offset: 2px;
+  box-shadow: 0 0 0 2px #fff;
 }
+
+/* A highlighter stroke that wipes away when the mistake is fixed. */
+.marked {
+  background: linear-gradient(var(--color-mark), var(--color-mark)) no-repeat 0 0 / 100% 100%;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  padding: 0.08em 0.2em;
+  margin: 0 -0.2em;
+  transition: background-size 450ms var(--ease-out);
+}
+.marked[data-fixed="true"] { background-size: 0% 100%; }
 
 @media (prefers-reduced-motion: reduce) {
-  * { animation: none !important; transition: none !important; }
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }

@@ -1,6 +1,6 @@
-import Link from "next/link";
+import { BackLink } from "@/components/back-link";
 import { PageHeader } from "@/components/page-header";
-import type { Template } from "@/lib/email";
+import type { Template } from "@/lib/template-schema";
 import type { Workspace } from "@/lib/workspace";
 import { TemplateEditor } from "./template-editor";
 
@@ -8,9 +8,7 @@ import { TemplateEditor } from "./template-editor";
 export function TemplatePage({ id, template, workspace }: { id: string | null; template: Template; workspace: Workspace }) {
   return (
     <>
-      <Link href="/dashboard/templates" className="mb-4 inline-block py-1 text-sm text-accent-ink underline">
-        Back to templates
-      </Link>
+      <BackLink href="/dashboard/templates">Back to templates</BackLink>
       <PageHeader
         title={id ? "Edit template" : "New template"}
         description="The footer, with your address and an unsubscribe link, is added for you."

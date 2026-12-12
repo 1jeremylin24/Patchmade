@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import { BackLink } from "@/components/back-link";
 import { LocalTime } from "@/components/local-time";
 import { getCampaigns, getRecipients, STATUS, type Campaign } from "@/lib/campaigns";
 import { requireWorkspace } from "@/lib/workspace";
@@ -47,10 +47,8 @@ export default async function CampaignPage({ params }: { params: Promise<{ id: s
 
   return (
     <div className="max-w-2xl">
-      <Link href="/dashboard/campaigns" className="mb-4 inline-block py-1 text-sm text-accent-ink underline">
-        Back to campaigns
-      </Link>
-      <h1 className="text-2xl font-semibold tracking-tight break-words">{campaign.subject}</h1>
+      <BackLink href="/dashboard/campaigns">Back to campaigns</BackLink>
+      <h1 className="font-display text-4xl leading-tight font-bold tracking-tight break-words">{campaign.subject}</h1>
       <p className="mt-1 text-sm break-words text-muted">
         {campaign.template_name}, to {campaign.list_name}
       </p>
@@ -68,7 +66,7 @@ export default async function CampaignPage({ params }: { params: Promise<{ id: s
 
       {started && (
         <section aria-labelledby="report" className="mt-10">
-          <h2 id="report" className="text-lg font-semibold">
+          <h2 id="report" className="text-2xl font-bold">
             What happened
           </h2>
           <p className="mt-1 text-sm text-muted">
@@ -78,8 +76,8 @@ export default async function CampaignPage({ params }: { params: Promise<{ id: s
           <dl className="mt-4 divide-y divide-line border-y border-line">
             {reportRows(campaign).map(([label, count, meaning]) => (
               <div key={label} className="grid grid-cols-[1fr_auto] gap-x-6 py-3">
-                <dt className="font-semibold">{label}</dt>
-                <dd className="text-right font-semibold tabular-nums">{count.toLocaleString("en-US")}</dd>
+                <dt className="text-lg font-bold">{label}</dt>
+                <dd className="text-right font-display text-2xl font-bold tabular-nums">{count.toLocaleString("en-US")}</dd>
                 <dd className="col-span-2 text-sm text-muted">{meaning}</dd>
               </div>
             ))}
@@ -90,7 +88,7 @@ export default async function CampaignPage({ params }: { params: Promise<{ id: s
               get another campaign from you.
             </p>
           )}
-          {tip && <p className="mt-4 border-l-2 border-accent pl-4 text-sm">{tip}</p>}
+          {tip && <p className="mt-4 rounded-lg bg-wash p-5">{tip}</p>}
         </section>
       )}
       {started && (

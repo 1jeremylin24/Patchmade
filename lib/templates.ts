@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { templateSchema, type Template } from "@/lib/email";
+import { templateSchema, type Template } from "@/lib/template-schema";
 import type { Supabase } from "@/lib/workspace";
 
 const summarySchema = z.object({ id: z.uuid(), name: z.string(), subject: z.string() });

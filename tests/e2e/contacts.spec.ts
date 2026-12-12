@@ -1,5 +1,5 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { expectAccessible } from "../support/accessible";
 
 const csv = (text: string, name = "contacts.csv") => ({ name, mimeType: "text/csv", buffer: Buffer.from(text) });
 
@@ -21,16 +21,6 @@ async function finishImport(page: Page, list: string): Promise<void> {
   await page.getByLabel("How did these people agree").selectOption("in_person");
   await page.getByRole("button", { name: /^Import \d+ contact/ }).click();
   await expect(page.getByRole("heading", { name: "Import finished" })).toBeVisible();
-}
-
-async function expectAccessible(page: Page): Promise<void> {
-  await expect(page).toHaveTitle(/./); // it can arrive a moment after the page
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-    .analyze();
-  expect(violations).toEqual([]);
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-  expect(overflow).toBeLessThanOrEqual(0);
 }
 
 test.beforeEach(({ page }) => {

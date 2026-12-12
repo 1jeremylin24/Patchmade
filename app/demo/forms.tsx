@@ -2,11 +2,12 @@
 
 import { useActionState } from "react";
 import { Button, fieldStyles } from "@/components/button";
+import { ErrorNote } from "@/components/notice";
 import { Turnstile } from "@/components/turnstile";
 import { signIn, startDemo, type FormState } from "./actions";
 
 function FormError({ message }: { message: string | undefined }) {
-  return <div role="alert">{message && <p className="mt-3 text-sm text-bad">{message}</p>}</div>;
+  return <div role="alert">{message && <ErrorNote>{message}</ErrorNote>}</div>;
 }
 
 type Attempt = { count: number; result: FormState };
@@ -40,13 +41,13 @@ export function SignIn() {
   return (
     <form action={action} className="space-y-4">
       <div>
-        <label htmlFor="email" className="text-sm font-semibold">
+        <label htmlFor="email" className="font-semibold">
           Email address
         </label>
         <input id="email" name="email" type="email" required autoComplete="username" className={`${fieldStyles} mt-1`} />
       </div>
       <div>
-        <label htmlFor="password" className="text-sm font-semibold">
+        <label htmlFor="password" className="font-semibold">
           Password
         </label>
         <input

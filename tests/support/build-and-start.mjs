@@ -6,6 +6,8 @@ const env = {
   ...process.env,
   NEXT_PUBLIC_SUPABASE_URL: "http://localhost:54321",
   NEXT_PUBLIC_SUPABASE_ANON_KEY: "test-key",
+  NEXT_PUBLIC_DEMO_OPEN: "true",
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: "", // no bot check here; test:worker covers it
 };
 const next = "node_modules/next/dist/bin/next";
 execSync(`node ${next} build`, { env, stdio: "inherit" });

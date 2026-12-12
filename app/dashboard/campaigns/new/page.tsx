@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { BackLink } from "@/components/back-link";
 import { buttonStyles } from "@/components/button";
 import { PageHeader } from "@/components/page-header";
 import { getLists } from "@/lib/contacts";
@@ -27,9 +28,7 @@ export default async function NewCampaignPage() {
 
   return (
     <>
-      <Link href="/dashboard/campaigns" className="mb-4 inline-block py-1 text-sm text-accent-ink underline">
-        Back to campaigns
-      </Link>
+      <BackLink href="/dashboard/campaigns">Back to campaigns</BackLink>
       <PageHeader title="New campaign" description="Nothing goes out until you've seen who gets it." />
       {missing ? (
         <div className="border-y border-line py-6">

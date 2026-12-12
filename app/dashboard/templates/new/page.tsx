@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { STARTERS, type Template } from "@/lib/email";
+import { STARTERS } from "@/lib/email";
+import type { Template } from "@/lib/template-schema";
 import { requireWorkspace } from "@/lib/workspace";
 import { TemplatePage } from "../template-page";
 

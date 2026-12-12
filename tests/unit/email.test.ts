@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { checkTemplate, isSafeUrl, renderEmail, STARTERS, templateSchema, type Block, type Template } from "@/lib/email";
+import { checkTemplate, isSafeUrl, renderEmail, STARTERS } from "@/lib/email";
+import { templateSchema, type Block, type Template } from "@/lib/template-schema";
 
 const sender = { name: "Riverside Garden", postal_address: "100 Example Street" };
 const ann = { email: "ann@example.com", first_name: "Ann", last_name: "Lee" };

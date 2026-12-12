@@ -23,7 +23,7 @@ export default async function CampaignsPage() {
         )}
       </div>
       {campaigns.length === 0 ? (
-        <p className="border-y border-line py-6 text-muted">
+        <p className="rounded-lg bg-wash px-6 py-10 text-lg text-muted">
           No campaigns yet. Start one, and we&apos;ll check it with you before anything goes out.
         </p>
       ) : (
@@ -33,7 +33,7 @@ export default async function CampaignsPage() {
               <div className="min-w-0 flex-1 basis-64">
                 <Link
                   href={`/dashboard/campaigns/${c.id}`}
-                  className="inline-block py-1 font-semibold break-words underline underline-offset-4"
+                  className="inline-block py-1 text-lg font-bold break-words underline decoration-ink/30 hover:decoration-ink"
                 >
                   {c.subject}
                 </Link>

@@ -2,8 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { templateSchema, type Template } from "@/lib/email";
 import { TRY_AGAIN, type Result } from "@/lib/result";
+import { templateSchema, type Template } from "@/lib/template-schema";
 import { requireWorkspace } from "@/lib/workspace";
 
 /** Saves a new template when id is null. Returns the template's id. */

@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { DEMO_OPEN } from "@/lib/site";
 import { getSupabaseEnv } from "@/lib/supabase/env";
 import { getSupabase } from "@/lib/workspace";
 
@@ -18,7 +19,7 @@ function botCheck(form: FormData): { captchaToken?: string } {
 
 /** Opens a guest workspace. No email address is asked for, and none is sent. */
 export async function startDemo(form: FormData): Promise<FormState> {
-  if (!getSupabaseEnv()) return { error: CLOSED };
+  if (!DEMO_OPEN || !getSupabaseEnv()) return { error: CLOSED };
   const supabase = await getSupabase();
 
   const { data: login } = await supabase.auth.getClaims();

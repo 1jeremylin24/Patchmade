@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
-import { Button } from "@/components/button";
+import { buttonStyles } from "@/components/button";
+import { Icon } from "@/components/icons";
 import { stopCampaign } from "../actions";
 
 type Props = { id: string; status: "scheduled" | "sending"; sendAt: string; canEdit: boolean };
@@ -48,21 +49,22 @@ export function CampaignProgress({ id, status, sendAt, canEdit }: Props) {
   const clock = soon ? `${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, "0")}` : "";
 
   return (
-    <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-md border border-accent bg-surface p-4">
+    <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-xl bg-accent p-5 text-white sm:p-8">
       {/* role="timer" isn't read out every second, which would make the page unusable with a screen reader. */}
-      <p role="timer" className="font-semibold">
+      <p role="timer" className="font-display text-4xl leading-tight font-bold tracking-tight tabular-nums">
         {!waiting && "Sending now"}
         {waiting && soon && secondsLeft > 0 && `Sends in ${clock}`}
         {waiting && soon && secondsLeft === 0 && "Starting within a minute"}
         {waiting && !soon && "Waiting for its time"}
       </p>
       {canEdit && (
-        <Button disabled={pending} onClick={stop}>
+        <button type="button" disabled={pending} onClick={stop} className={buttonStyles.onAccent}>
+          {!pending && <Icon name="undo" />}
           {pending ? "Stopping..." : waiting ? "Undo: don't send this" : "Stop sending"}
-        </Button>
+        </button>
       )}
       <div role="alert" className="basis-full empty:hidden">
-        {error && <p className="text-sm text-bad">{error}</p>}
+        {error && <p className="rounded-md bg-white px-4 py-3 font-semibold text-bad">{error}</p>}
       </div>
     </div>
   );

@@ -1,8 +1,6 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { renderEmail, STARTERS } from "../../lib/email";
-
-const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+import { expectAccessible } from "../support/accessible";
 
 async function openStarter(page: Page, name: string): Promise<void> {
   await page.goto("/demo");
@@ -12,14 +10,6 @@ async function openStarter(page: Page, name: string): Promise<void> {
   await expect(page.getByText("No templates yet")).toBeVisible();
   await page.getByRole("link", { name, exact: true }).click();
   await expect(page.getByLabel("Template name")).toBeVisible();
-}
-
-async function expectAccessible(page: Page): Promise<void> {
-  await expect(page).toHaveTitle(/./); // it can arrive a moment after the page
-  const { violations } = await new AxeBuilder({ page }).withTags(TAGS).analyze();
-  expect(violations).toEqual([]);
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-  expect(overflow).toBeLessThanOrEqual(0);
 }
 
 const preview = (page: Page) => page.frameLocator('iframe[title="Preview of the email"]');

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
+import { CheckRow, ErrorNote } from "@/components/notice";
 import { Button, fieldStyles } from "@/components/button";
 import { checkCampaign, createCampaign, type CampaignCheck } from "../actions";
 
@@ -78,7 +79,7 @@ export function CampaignForm({ templates, lists }: { templates: Option[]; lists:
         }}
       >
         <div>
-          <label htmlFor="template" className="text-sm font-semibold">
+          <label htmlFor="template" className="font-semibold">
             Template
           </label>
           <select
@@ -97,7 +98,7 @@ export function CampaignForm({ templates, lists }: { templates: Option[]; lists:
           </select>
         </div>
         <div>
-          <label htmlFor="list" className="text-sm font-semibold">
+          <label htmlFor="list" className="font-semibold">
             Send to
           </label>
           <select
@@ -116,9 +117,9 @@ export function CampaignForm({ templates, lists }: { templates: Option[]; lists:
           </select>
         </div>
         <fieldset>
-          <legend className="text-sm font-semibold">When</legend>
+          <legend className="font-semibold">When</legend>
           {(["now", "later"] as const).map((option) => (
-            <label key={option} className="flex min-h-11 items-center gap-3 text-sm">
+            <label key={option} className="flex min-h-11 items-center gap-3">
               <input
                 type="radio"
                 name="when"
@@ -131,7 +132,7 @@ export function CampaignForm({ templates, lists }: { templates: Option[]; lists:
           ))}
           {when === "later" && (
             <div className="mt-2">
-              <label htmlFor="time" className="text-sm font-semibold">
+              <label htmlFor="time" className="font-semibold">
                 Date and time
               </label>
               <input
@@ -155,43 +156,39 @@ export function CampaignForm({ templates, lists }: { templates: Option[]; lists:
       </form>
 
       <div role="alert">
-        {error && <p className="mt-4 rounded-md border border-bad/30 bg-surface px-4 py-3 text-sm text-bad">{error}</p>}
+        {error && <ErrorNote>{error}</ErrorNote>}
       </div>
 
       {check && audience && (
-        <section aria-labelledby="check" className="mt-10 border-t border-line pt-6">
-          <h2 id="check" ref={result} tabIndex={-1} className="text-xl font-semibold outline-none">
+        <section aria-labelledby="check" className="mt-10 rounded-xl bg-wash p-5 sm:p-8">
+          <h2 id="check" ref={result} tabIndex={-1} className="font-display text-3xl leading-tight font-bold tracking-tight outline-none">
             {audience.recipients > 0 ? `This goes to ${people(audience.recipients)}` : "There's nobody to send this to"}
           </h2>
           <p className="mt-2 break-words text-muted">Subject: {check.subject || "(none yet)"}</p>
-          <ul className="mt-4 space-y-2 text-sm">
+          <ul className="mt-4 divide-y divide-line border-y border-line">
+            {[...errors, ...warnings].map((issue, i) => (
+              <CheckRow key={i} level={issue.level}>
+                {issue.message}
+              </CheckRow>
+            ))}
+            {audience.emailed_recently > 0 && (
+              <CheckRow level="warning">
+                you emailed {people(audience.emailed_recently)} of these in the last 24 hours, or they&apos;re already
+                waiting for another campaign.
+              </CheckRow>
+            )}
             {audience.blocked > 0 && (
-              <li>
+              <CheckRow level="info">
                 {people(audience.blocked)} on this list unsubscribed or {audience.blocked === 1 ? "is" : "are"} blocked,
                 and will be skipped.
-              </li>
-            )}
-            {audience.emailed_recently > 0 && (
-              <li>
-                <strong className="text-accent-ink">Worth a look:</strong> you emailed{" "}
-                {people(audience.emailed_recently)} of these in the last 24 hours, or they&apos;re already waiting for
-                another campaign.
-              </li>
+              </CheckRow>
             )}
             {audience.nameless > 0 && audience.recipients > 0 && (
-              <li>
+              <CheckRow level="info">
                 {people(audience.nameless)} {audience.nameless === 1 ? "has" : "have"} no first name, so they&apos;ll see
                 your fallback word.
-              </li>
+              </CheckRow>
             )}
-            {[...errors, ...warnings].map((issue, i) => (
-              <li key={i} className="break-words">
-                <strong className={issue.level === "error" ? "text-bad" : "text-accent-ink"}>
-                  {issue.level === "error" ? "Fix before sending:" : "Worth a look:"}
-                </strong>{" "}
-                {issue.message}
-              </li>
-            ))}
           </ul>
           <div className="mt-6 flex flex-wrap gap-3">
             {canSend && (

@@ -29,7 +29,24 @@ for (const path of pages) {
 test("the home page says the product is unfinished", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText("It can't send email yet")).toBeVisible();
-  await expect(page.getByText("None of this works yet")).toBeVisible();
+  await expect(page.getByText("Today every send is practice")).toBeVisible();
+});
+
+test("visitors can fix the example email with the keyboard alone", async ({ page }) => {
+  await page.goto("/");
+  const status = page.getByRole("main").getByRole("status");
+  await expect(status).toHaveText("3 things to fix");
+  await page.getByRole("button", { name: "Remove it" }).press("Enter");
+  await expect(status).toHaveText("2 things to fix");
+  await expect(page.getByRole("button", { name: "Add a fallback" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("Hi there,")).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(status).toHaveText("Ready for 7 people");
+  const { violations } = await new AxeBuilder({ page }).include("#try").analyze();
+  expect(violations).toEqual([]);
+  await page.getByRole("button", { name: "Put the mistakes back" }).click();
+  await expect(status).toHaveText("3 things to fix");
 });
 
 test("keyboard users can skip to the content", async ({ page }) => {

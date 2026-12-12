@@ -8,8 +8,9 @@ It is a **class project**: keep code simple and readable, and add comments where
 - **Live:** https://patchmade.app (Cloudflare Worker `patchmade`, custom domain set in `wrangler.jsonc`).
 - **Supabase:** project ref `cngsdusqfqhszfyaprln` (`https://cngsdusqfqhszfyaprln.supabase.co`).
   Migration `supabase/migrations/0001_init.sql` **has already been run**. The `health` table exists with one `ok` row.
-- **Built, tested locally, not deployed as of 2026-12-11:** guest demo, contacts and CSV import, templates, campaigns, unsubscribe. The live site still runs the old starter until the user deploys.
-- **What is safe to deploy:** commit `6cd1c6e` (phases 0 and 1) at any time. Anything later only after the demo setup in README is done on the live Supabase project, because its home page offers the demo.
+- **The whole app is built, but the demo is closed on the live site**, because the live database isn't set up for it. The home page has a working example email instead, which needs no database.
+- **`NEXT_PUBLIC_DEMO_OPEN=true` at build time opens the demo.** Leave it unset until the demo setup in README is done on the live Supabase project. `main` is safe to deploy with it unset.
+- **There is no separate test project** (the user's free Supabase projects are used up), so the demo gets set up directly on the live one.
 - **Migrations 0002 to 0006 have not been run on any Supabase project yet.** Once one has been run on the live project, never edit it; add a new file instead.
 - **Sending is simulated** by `private.process_campaigns()` in SQL. There is no email provider and no key for one. Keep it that way until Part B of the plan.
 - **The plan** is `research/plan/Patchmade build plan.md`, and the user's own to-do list is `research/plan/Your manual steps.md`. Both are private and exist only on the user's computer.
@@ -54,6 +55,7 @@ Do these in order and report what happened:
 - **`NEXT_PUBLIC_*` env vars are baked in at build time.** They must exist where the build runs (`.env.local` locally, or *build* variables in Cloudflare Workers Builds). Cloudflare runtime variables alone won't work.
 - **`proxy.ts` (Next 16's name for middleware) is experimental on OpenNext.** We tested login refresh on workerd on 2026-12-11 with adapter 1.20.20 and it worked. Retest after upgrading Next.js or the adapter.
 - **pnpm refuses packages published in the last day.** Pick an older version; don't add an exception.
+- **Never read files from disk in `app/` or `lib/`** (`readFileSync`). Cloudflare renders even static pages on request and has no such files. It works in Node and gives a 500 on the live site.
 - **Don't add `export const runtime = "edge"`.** OpenNext doesn't support it. Pages run on the Node.js runtime inside the Worker (`nodejs_compat`).
 - `/status` must stay `export const dynamic = "force-dynamic"`, or it gets prerendered at build time and stops testing the live connection.
 - **TypeScript is pinned to 5.x.** eslint-config-next 16.5 and typescript-eslint don't support TS 6.1+/7. Don't upgrade it.
@@ -76,4 +78,4 @@ Do these in order and report what happened:
 - `components/`: small shared UI. `confirm-button` is for anything that can't be undone.
 - `lib/`: logic with no UI. Server actions return `Result` (`lib/result.ts`) with a message written for the user.
 - `lib/supabase/`: `env.ts` (reads env vars, returns null if missing), `server.ts` (server client using cookies), `client.ts` (browser client).
-- Design tokens are in `app/globals.css` (`@theme`): paper background, ink text, one orange accent (`accent`), hairline borders (`line`). Keep this plain direction. No gradients, no generic three-card heroes. Everything must work on phones and with a keyboard.
+- **Read `DESIGN.md` before changing how anything looks**, and `PRODUCT.md` for who it's for. Tokens are in `app/globals.css` (`@theme`). Everything must work on phones and with a keyboard.

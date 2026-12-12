@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { Icon } from "@/components/icons";
+import { LocalTime } from "@/components/local-time";
+import { SimplePage } from "@/components/simple-page";
 import { getSupabaseEnv } from "@/lib/supabase/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -10,7 +12,7 @@ export const metadata: Metadata = { title: "Status", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
 type Check =
-  | { state: "connected"; message: string; ms: number }
+  | { state: "connected"; ms: number }
   | { state: "empty"; ms: number }
   | { state: "error"; error: string };
 
@@ -37,7 +39,7 @@ async function checkSupabase(): Promise<Check> {
     const ms = Date.now() - started;
     if (error) return { state: "error", error: error.message };
     if (!data) return { state: "empty", ms };
-    return { state: "connected", message: data.message, ms };
+    return { state: "connected", ms };
   } catch (err) {
     return { state: "error", error: err instanceof Error ? err.message : String(err) };
   }
@@ -46,56 +48,49 @@ async function checkSupabase(): Promise<Check> {
 export default async function StatusPage() {
   const result = await checkSupabase();
 
+  const ms = result.state === "error" ? null : result.ms;
   return (
-    <main id="main" className="mx-auto max-w-xl px-4 py-16 sm:py-24">
-      <Link href="/" className="font-mono text-sm font-semibold">
-        patchmade
-      </Link>
-      <h1 className="mt-8 text-3xl font-semibold tracking-tight">System status</h1>
-      <p className="mt-2 text-muted">Reads one row from the Supabase table to confirm the server can reach the database.</p>
-
-      <section aria-labelledby="db-heading" className="mt-10 rounded-md border border-line bg-surface p-6">
+    <SimplePage title="System status">
+      <p className="mt-4 text-lg text-muted">Checks, right now, that the website can reach its database.</p>
+      <section aria-labelledby="db" className="mt-8 border-y border-line py-6">
         <div className="flex items-center justify-between gap-4">
-          <h2 id="db-heading" className="font-mono text-sm text-muted">
-            supabase · public.health
+          <h2 id="db" className="text-xl font-bold">
+            Database
           </h2>
           <StatusBadge state={result.state} />
         </div>
-
-        {result.state === "connected" && (
-          <p className="mt-4 text-sm">
-            Read row <code className="font-mono">&quot;{result.message}&quot;</code> in {result.ms} ms.
-          </p>
-        )}
+        {ms !== null && <p className="mt-1 text-muted">Answered in {ms} ms.</p>}
         {result.state === "empty" && (
-          <p className="mt-4 text-sm">
-            Reached Supabase in {result.ms} ms, but the <code className="font-mono">health</code> table has no rows.
-            Run the seed in <code className="font-mono">supabase/migrations/0001_init.sql</code>.
+          <p className="mt-3">
+            The <code className="font-mono">health</code> table has no rows. Run the seed in{" "}
+            <code className="font-mono break-words">supabase/migrations/0001_init.sql</code>.
           </p>
         )}
         {result.state === "error" && (
-          <p role="alert" className="mt-4 break-words font-mono text-sm text-bad">
+          <p role="alert" className="mt-3 font-mono text-sm break-words text-bad">
             {result.error}
           </p>
         )}
       </section>
-
-      <p className="mt-6 font-mono text-xs text-muted">Checked at {new Date().toISOString()}</p>
-    </main>
+      <p className="mt-4 text-sm text-muted">
+        Checked <LocalTime iso={new Date().toISOString()} />
+      </p>
+    </SimplePage>
   );
 }
 
 function StatusBadge({ state }: { state: Check["state"] }) {
   const styles = {
-    connected: { label: "Connected", dot: "bg-ok", text: "text-ok" },
-    empty: { label: "Connected, no data", dot: "bg-accent", text: "text-accent-ink" },
-    error: { label: "Error", dot: "bg-bad", text: "text-bad" },
-  }[state];
+    connected: { label: "Connected", icon: "check", text: "text-ok" },
+    empty: { label: "Connected, no data", icon: "alert", text: "text-accent-ink" },
+    error: { label: "Error", icon: "alert", text: "text-bad" },
+  } as const;
+  const { label, icon, text } = styles[state];
 
   return (
-    <span className={`inline-flex items-center gap-2 text-sm font-semibold ${styles.text}`}>
-      <span aria-hidden="true" className={`size-2 rounded-full ${styles.dot}`} />
-      {styles.label}
+    <span className={`inline-flex items-center gap-2 font-bold ${text}`}>
+      <Icon name={icon} />
+      {label}
     </span>
   );
 }

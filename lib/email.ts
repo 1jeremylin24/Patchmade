@@ -1,25 +1,7 @@
-import { z } from "zod";
+import type { Block, Template } from "@/lib/template-schema";
 
 // Turns a template into the email a person gets. Everything people typed is escaped, and there is
 // no way to add raw HTML, so a name or a paragraph can never become code in someone's inbox.
-
-const url = z.string().trim().max(2000);
-export const blockSchema = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("heading"), text: z.string().max(200) }),
-  z.object({ type: z.literal("text"), text: z.string().max(5000) }),
-  z.object({ type: z.literal("image"), url, alt: z.string().max(300), decorative: z.boolean() }),
-  z.object({ type: z.literal("button"), label: z.string().max(100), url }),
-  z.object({ type: z.literal("divider") }),
-]);
-export type Block = z.infer<typeof blockSchema>;
-
-export const templateSchema = z.object({
-  name: z.string().trim().min(1, "Give the template a name.").max(100, "Use a name of 100 characters or fewer."),
-  subject: z.string().trim().max(200, "Use a subject of 200 characters or fewer."),
-  preheader: z.string().trim().max(200, "Use preview text of 200 characters or fewer."),
-  blocks: z.array(blockSchema).max(50, "Use 50 blocks or fewer."),
-});
-export type Template = z.infer<typeof templateSchema>;
 
 export type Person = { email: string; first_name: string; last_name: string };
 export type Sender = { name: string; postal_address: string };
@@ -109,7 +91,7 @@ function blockToHtml(block: Block, person: Person, level: 1 | 2): string {
     case "heading": {
       const size = level === 1 ? "26px;line-height:32px" : "20px;line-height:28px";
       return row(
-        `<h${level} dir="auto" style="margin:0;${FONT};font-size:${size};font-weight:600;color:#1b1a17">${escapeHtml(fill(block.text, person))}</h${level}>`,
+        `<h${level} dir="auto" style="margin:0;${FONT};font-size:${size};font-weight:600;color:#171a24">${escapeHtml(fill(block.text, person))}</h${level}>`,
       );
     }
     case "text":
@@ -118,7 +100,7 @@ function blockToHtml(block: Block, person: Person, level: 1 | 2): string {
         .filter((paragraph) => paragraph.trim())
         .map((paragraph) =>
           row(
-            `<p dir="auto" style="margin:0;${FONT};font-size:16px;line-height:25px;color:#1b1a17">${escapeHtml(paragraph.trim()).replace(/\n/g, "<br>")}</p>`,
+            `<p dir="auto" style="margin:0;${FONT};font-size:16px;line-height:25px;color:#171a24">${escapeHtml(paragraph.trim()).replace(/\n/g, "<br>")}</p>`,
           ),
         )
         .join("");
@@ -126,7 +108,7 @@ function blockToHtml(block: Block, person: Person, level: 1 | 2): string {
       if (!isSafeUrl(block.url)) return "";
       // An empty alt tells screen readers to skip a picture that is only decoration.
       return row(
-        `<img src="${escapeHtml(block.url)}" alt="${block.decorative ? "" : escapeHtml(block.alt)}" width="520" style="display:block;width:100%;max-width:520px;height:auto;border:0;${FONT};font-size:16px;color:#1b1a17">`,
+        `<img src="${escapeHtml(block.url)}" alt="${block.decorative ? "" : escapeHtml(block.alt)}" width="520" style="display:block;width:100%;max-width:520px;height:auto;border:0;${FONT};font-size:16px;color:#171a24">`,
       );
     case "button":
       if (!isSafeUrl(block.url)) return "";
@@ -134,7 +116,7 @@ function blockToHtml(block: Block, person: Person, level: 1 | 2): string {
         `<a href="${escapeHtml(block.url)}" style="display:inline-block;padding:12px 20px;background-color:#c2410c;border-radius:6px;${FONT};font-size:16px;line-height:24px;font-weight:600;color:#ffffff;text-decoration:none">${escapeHtml(fill(block.label, person))}</a>`,
       );
     case "divider":
-      return row('<hr style="margin:0;border:0;border-top:1px solid #dedad1">');
+      return row('<hr style="margin:0;border:0;border-top:1px solid #dde0e7">');
   }
 }
 
@@ -170,7 +152,7 @@ export function renderEmail(template: Template, sender: Sender, person: Person, 
 <meta name="color-scheme" content="light">
 <title>${escapeHtml(subject) || "Email"}</title>
 </head>
-<body style="margin:0;padding:0;background-color:#f7f5f0">
+<body style="margin:0;padding:0;background-color:#f4f5f7">
 ${preheader ? `<div style="display:none;max-height:0;overflow:hidden">${escapeHtml(preheader)}</div>` : ""}
 <div role="article" aria-roledescription="email" aria-label="${escapeHtml(subject) || "Email"}" lang="en" dir="ltr">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" style="padding:24px 12px">
@@ -179,10 +161,10 @@ ${preheader ? `<div style="display:none;max-height:0;overflow:hidden">${escapeHt
 ${blocks.map((block, i) => blockToHtml(block, person, i === firstHeading ? 1 : 2)).join("\n")}
 </table>
 </td></tr></table>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;text-align:left"><tr><td style="padding:20px;${FONT};font-size:14px;line-height:21px;color:#5f5b53">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;text-align:left"><tr><td style="padding:20px;${FONT};font-size:14px;line-height:21px;color:#545b6b">
 ${escapeHtml(reason)}<br>
 ${escapeHtml(sender.name)}, ${escapeHtml(sender.postal_address)}<br>
-<a href="${escapeHtml(unsubscribeUrl)}" style="color:#5f5b53;text-decoration:underline">Unsubscribe</a>
+<a href="${escapeHtml(unsubscribeUrl)}" style="color:#545b6b;text-decoration:underline">Unsubscribe</a>
 </td></tr></table>
 </td></tr></table>
 </div>

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { ErrorNote } from "@/components/notice";
 import { Button, buttonStyles, fieldStyles } from "@/components/button";
 import { CONSENT_SOURCES } from "@/lib/consent";
 import {
@@ -137,7 +138,7 @@ export function ImportWizard({ demo, lists }: { demo: boolean; lists: string[] }
 
   const columnPicker = (key: keyof Columns, label: string, optional: boolean) => (
     <div>
-      <label htmlFor={key} className="text-sm font-semibold">
+      <label htmlFor={key} className="font-semibold">
         {label}
       </label>
       <select
@@ -168,17 +169,17 @@ export function ImportWizard({ demo, lists }: { demo: boolean; lists: string[] }
 
   return (
     <section aria-labelledby="step-heading" className="max-w-2xl">
-      <h2 id="step-heading" ref={heading} tabIndex={-1} className="text-lg font-semibold outline-none">
+      <h2 id="step-heading" ref={heading} tabIndex={-1} className="text-2xl font-bold outline-none">
         {TITLES[step]}
       </h2>
       <div role="alert">
-        {error && <p className="mt-4 rounded-md border border-bad/30 bg-surface px-4 py-3 text-sm text-bad">{error}</p>}
+        {error && <ErrorNote>{error}</ErrorNote>}
       </div>
 
       {step === "file" && (
         <div className="mt-4 space-y-6">
           <div>
-            <label htmlFor="file" className="text-sm font-semibold">
+            <label htmlFor="file" className="font-semibold">
               CSV file
             </label>
             <input
@@ -198,7 +199,7 @@ export function ImportWizard({ demo, lists }: { demo: boolean; lists: string[] }
             </p>
           </div>
           {demo && (
-            <div className="border-l-2 border-accent pl-4 text-sm">
+            <div className="rounded-lg bg-wash p-5">
               <p>
                 This demo only accepts test addresses, such as name@example.com. Please don&apos;t use real
                 people&apos;s details.
@@ -250,7 +251,7 @@ export function ImportWizard({ demo, lists }: { demo: boolean; lists: string[] }
 
       {step === "review" && (
         <div className="mt-4">
-          <p role="status" className="text-xl leading-snug">
+          <p role="status" className="font-display text-3xl leading-tight font-bold tracking-tight">
             {summarize(review, blocked.length)}
           </p>
           {existing > 0 && (
@@ -278,9 +279,10 @@ export function ImportWizard({ demo, lists }: { demo: boolean; lists: string[] }
               <h3 className="font-semibold">Rows we&apos;ll skip ({review.problems.length})</h3>
               <ul className="mt-2 divide-y divide-line">
                 {shownProblems.map((problem) => (
-                  <li key={problem.row} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3 text-sm">
+                  <li key={problem.row} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
                     <span className="min-w-0 break-words">
-                      <span className="font-mono text-muted">Row {problem.row}</span> {problem.message}
+                      <span className="mr-2 text-muted tabular-nums">Row {problem.row}</span>
+                      <span className={problem.suggestion ? "marked" : undefined}>{problem.message}</span>
                     </span>
                     {problem.suggestion && (
                       <Button
@@ -311,7 +313,7 @@ export function ImportWizard({ demo, lists }: { demo: boolean; lists: string[] }
               }}
               className="mt-6 space-y-5 border-t border-line pt-6">
               <div>
-                <label htmlFor="listName" className="text-sm font-semibold">
+                <label htmlFor="listName" className="font-semibold">
                   Add them to list
                 </label>
                 <input
@@ -334,7 +336,7 @@ export function ImportWizard({ demo, lists }: { demo: boolean; lists: string[] }
                 </p>
               </div>
               <div>
-                <label htmlFor="consentSource" className="text-sm font-semibold">
+                <label htmlFor="consentSource" className="font-semibold">
                   How did these people agree to get your email?
                 </label>
                 <select id="consentSource" name="consentSource" required defaultValue="" className={`${fieldStyles} mt-1`}>
@@ -353,7 +355,7 @@ export function ImportWizard({ demo, lists }: { demo: boolean; lists: string[] }
                 </p>
               </div>
               <div>
-                <label htmlFor="consentNote" className="text-sm font-semibold">
+                <label htmlFor="consentNote" className="font-semibold">
                   When or where? <span className="font-normal text-muted">(optional)</span>
                 </label>
                 <input
@@ -388,7 +390,7 @@ export function ImportWizard({ demo, lists }: { demo: boolean; lists: string[] }
 
       {step === "done" && result && (
         <div className="mt-4">
-          <p className="text-xl leading-snug">
+          <p className="font-display text-3xl leading-tight font-bold tracking-tight">
             {result.added} new {result.added === 1 ? "contact" : "contacts"} added
             {result.already_saved > 0 && `, ${result.already_saved} already saved`}
             {result.blocked > 0 && `, ${result.blocked} kept off`}.

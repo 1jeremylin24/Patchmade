@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import { decodeFile, guessColumns, parseCsv, reviewRows, summarize, toCsv, type Review } from "@/lib/contact-import";
+import { MESSY_CONTACTS } from "@/lib/sample-contacts";
 
 const bytes = (text: string) => new TextEncoder().encode(text);
 
@@ -126,4 +127,9 @@ test("the sample files show what they promise", () => {
   const messy = sample("messy-contacts.csv");
   expect(messy.ready.map((r) => r.email)).toContain("ivan.petrov@example.com"); // blocked in the demo workspace
   expect(new Set(messy.problems.map((p) => p.kind))).toEqual(new Set(["missing", "mistyped", "invalid", "duplicate"]));
+});
+
+test("the home page shows the same sample people can download", () => {
+  const file = readFileSync("public/samples/messy-contacts.csv", "utf8");
+  expect(MESSY_CONTACTS).toBe(file.replaceAll("\r\n", "\n"));
 });

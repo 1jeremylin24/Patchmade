@@ -5,7 +5,7 @@ import { blockContact, deleteContact } from "./actions";
 
 export function ContactActions({ id, email, blocked }: { id: string; email: string; blocked: boolean }) {
   return (
-    <div className="flex gap-2">
+    <div className="-ml-3 flex sm:ml-0">
       {!blocked && (
         <ConfirmButton
           label="Stop emailing"

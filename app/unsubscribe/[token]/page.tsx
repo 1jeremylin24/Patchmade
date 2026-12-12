@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SimplePage } from "@/components/simple-page";
 import { getUnsubscribeDetails } from "@/lib/unsubscribe";
 import { UnsubscribeForm } from "./unsubscribe-form";
 
@@ -14,30 +15,24 @@ export default async function UnsubscribePage({ params }: { params: Promise<{ to
   const { token } = await params;
   const details = await getUnsubscribeDetails(token);
 
+  if (!details) {
+    return (
+      <SimplePage title="This link doesn't work">
+        <p className="mt-4 text-lg leading-relaxed text-muted">
+          Part of the address may be missing. Open the link in the email again, or reply to the email and ask to be
+          removed.
+        </p>
+      </SimplePage>
+    );
+  }
   return (
-    <main id="main" className="mx-auto max-w-xl px-4 py-16 sm:py-24">
-      {!details && (
-        <>
-          <h1 className="text-3xl font-semibold tracking-tight">This link doesn&apos;t work</h1>
-          <p className="mt-3 text-muted">
-            Part of the address may be missing. Open the link in the email again, or reply to the email and ask to be
-            removed.
-          </p>
-        </>
-      )}
-      {details && (
-        <div role="status">
-          <h1 className="text-3xl font-semibold tracking-tight break-words">
-            {details.done ? "You're unsubscribed" : `Stop getting email from ${details.sender_name}?`}
-          </h1>
-          <p className="mt-3 break-words text-muted">
-            {details.done
-              ? `${details.sender_name} can't email ${details.masked_email} through Patchmade any more.`
-              : `This is for ${details.masked_email}. It takes effect straight away.`}
-          </p>
-        </div>
-      )}
-      {details && !details.done && <UnsubscribeForm token={token} />}
-    </main>
+    <SimplePage title={details.done ? "You're unsubscribed" : `Stop getting email from ${details.sender_name}?`}>
+      <p role="status" className="mt-4 text-lg leading-relaxed break-words text-muted">
+        {details.done
+          ? `${details.sender_name} can't email ${details.masked_email} through Patchmade any more.`
+          : `This is for ${details.masked_email}. It takes effect straight away.`}
+      </p>
+      {!details.done && <UnsubscribeForm token={token} />}
+    </SimplePage>
   );
 }

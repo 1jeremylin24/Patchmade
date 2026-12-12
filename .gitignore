@@ -28,3 +28,8 @@ pnpm-debug.log*
 # browser test output
 /test-results/
 /playwright-report/
+
+# design tool scratch files
+/.impeccable/mocks/
+/.impeccable/questions/
+/.impeccable/review/

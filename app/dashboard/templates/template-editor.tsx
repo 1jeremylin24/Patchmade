@@ -3,7 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { Button, fieldStyles } from "@/components/button";
-import { checkTemplate, renderEmail, type Block, type Sender, type Template } from "@/lib/email";
+import { Icon } from "@/components/icons";
+import { CheckRow, ErrorNote } from "@/components/notice";
+import { checkTemplate, renderEmail, type Sender } from "@/lib/email";
+import type { Block, Template } from "@/lib/template-schema";
 import { saveTemplate } from "./actions";
 
 // The id only exists in the browser. It lets React keep track of a block while it moves.
@@ -165,16 +168,16 @@ export function TemplateEditor({ id, initial, sender, canEdit }: Props) {
             />
           </Field>
 
-          <h2 className="pt-4 text-lg font-semibold">Content</h2>
+          <h2 className="pt-4 text-2xl font-bold">Content</h2>
           <ol ref={blockList} className="space-y-4">
             {items.map(({ id: itemId, block }, i) => (
               <li key={itemId}>
                 <fieldset
                   data-block={itemId}
                   tabIndex={-1}
-                  className="min-w-0 rounded-md border border-line bg-surface p-4"
+                  className="min-w-0 rounded-lg bg-wash p-4 sm:p-5"
                 >
-                  <legend className="float-left text-sm font-semibold">
+                  <legend className="float-left font-bold">
                     {i + 1}. {NAMES[block.type]}
                   </legend>
                   <div className="clear-left pt-3">
@@ -209,7 +212,7 @@ export function TemplateEditor({ id, initial, sender, canEdit }: Props) {
             ))}
           </ol>
           <div role="group" aria-label="Add a block" className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-semibold">Add:</span>
+            <span className="font-semibold">Add:</span>
             {NEW_BLOCKS.map(({ label, block }) => (
               <Button key={label} kind="secondary" disabled={items.length >= 50} onClick={() => add(block)}>
                 {label}
@@ -222,20 +225,19 @@ export function TemplateEditor({ id, initial, sender, canEdit }: Props) {
         </p>
 
         <section aria-labelledby="checks" className="mt-10 border-t border-line pt-6">
-          <h2 id="checks" className="text-lg font-semibold">
+          <h2 id="checks" className="text-2xl font-bold">
             Checks
           </h2>
           {issues.length === 0 ? (
-            <p className="mt-2 text-sm text-ok">We didn&apos;t find any problems.</p>
+            <p className="mt-2 flex items-center gap-2 font-semibold text-ok">
+              <Icon name="check" /> We didn&apos;t find any problems.
+            </p>
           ) : (
-            <ul className="mt-2 space-y-2 text-sm">
+            <ul className="mt-2 divide-y divide-line border-y border-line">
               {issues.map((issue, i) => (
-                <li key={i} className="break-words">
-                  <strong className={issue.level === "error" ? "text-bad" : "text-accent-ink"}>
-                    {issue.level === "error" ? "Fix before sending:" : "Worth a look:"}
-                  </strong>{" "}
+                <CheckRow key={i} level={issue.level}>
                   {issue.message}
-                </li>
+                </CheckRow>
               ))}
             </ul>
           )}
@@ -250,7 +252,7 @@ export function TemplateEditor({ id, initial, sender, canEdit }: Props) {
               {unsaved ? (pending ? "" : "Not saved yet") : message}
             </p>
             <div role="alert" className="basis-full empty:hidden">
-              {error && <p className="text-sm text-bad">{error}</p>}
+              {error && <ErrorNote className="mt-2">{error}</ErrorNote>}
             </div>
           </div>
         )}
@@ -258,7 +260,7 @@ export function TemplateEditor({ id, initial, sender, canEdit }: Props) {
 
       <section aria-labelledby="preview" className="min-w-0">
         <div className="xl:sticky xl:top-6">
-          <h2 id="preview" className="text-lg font-semibold">
+          <h2 id="preview" className="text-2xl font-bold">
             Preview
           </h2>
           <div className="mt-3 flex flex-wrap gap-4">
@@ -283,13 +285,13 @@ export function TemplateEditor({ id, initial, sender, canEdit }: Props) {
               {email.text}
             </pre>
           ) : (
-            <div tabIndex={0} role="region" aria-label="Email preview" className="mt-2 overflow-x-auto border border-line">
+            <div tabIndex={0} role="region" aria-label="Email preview" className="mt-2 overflow-x-auto rounded-lg border border-line bg-wash">
               {/* The empty sandbox turns off scripts, forms and links inside the preview. */}
               <iframe
                 title="Preview of the email"
                 sandbox=""
                 srcDoc={email.html}
-                className="h-[36rem] bg-surface"
+                className="mx-auto block h-[36rem]"
                 style={{ width: view === "phone" ? 326 : 640 }}
               />
             </div>
@@ -303,7 +305,7 @@ export function TemplateEditor({ id, initial, sender, canEdit }: Props) {
 function Field({ id, label, help, children }: { id: string; label: string; help?: string; children: React.ReactNode }) {
   return (
     <div>
-      <label htmlFor={id} className="mb-1 block text-sm font-semibold">
+      <label htmlFor={id} className="mb-1 block font-semibold">
         {label}
       </label>
       {children}
@@ -327,7 +329,7 @@ type ChoiceProps<T extends string> = {
 function Choice<T extends string>({ legend, name, options, value, onChange }: ChoiceProps<T>) {
   return (
     <div>
-      <label htmlFor={name} className="mb-1 block text-sm font-semibold">
+      <label htmlFor={name} className="mb-1 block font-semibold">
         {legend}
       </label>
       <select id={name} value={value} onChange={(e) => onChange(e.target.value as T)} className={fieldStyles}>
@@ -395,7 +397,7 @@ function BlockFields({ id, block, onChange }: { id: string; block: Block; onChan
               />
             </Field>
           )}
-          <label className="flex min-h-11 items-center gap-3 text-sm">
+          <label className="flex min-h-11 items-center gap-3">
             <input
               type="checkbox"
               checked={block.decorative}

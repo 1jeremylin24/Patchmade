@@ -1,14 +1,13 @@
 import { ButtonLink } from "@/components/button-link";
+import { SimplePage } from "@/components/simple-page";
 
 export default function NotFound() {
   return (
-    <main id="main" className="mx-auto max-w-xl px-4 py-24">
-      <p className="font-mono text-sm text-accent">404</p>
-      <h1 className="mt-2 text-3xl font-semibold tracking-tight">Page not found</h1>
-      <p className="mt-3 text-muted">That address doesn&apos;t match any page.</p>
+    <SimplePage title="Page not found">
+      <p className="mt-4 text-lg text-muted">That address doesn&apos;t match any page. It may have been deleted or mistyped.</p>
       <div className="mt-8">
-        <ButtonLink href="/">Back to home</ButtonLink>
+        <ButtonLink href="/">Go to the home page</ButtonLink>
       </div>
-    </main>
+    </SimplePage>
   );
 }

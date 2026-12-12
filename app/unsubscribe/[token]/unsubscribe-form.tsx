@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { Button } from "@/components/button";
+import { ErrorNote } from "@/components/notice";
 import { confirmUnsubscribe } from "./actions";
 
 export function UnsubscribeForm({ token }: { token: string }) {
@@ -11,7 +12,7 @@ export function UnsubscribeForm({ token }: { token: string }) {
       <Button type="submit" disabled={pending}>
         {pending ? "Unsubscribing..." : "Unsubscribe"}
       </Button>
-      <div role="alert">{state && <p className="mt-3 text-sm text-bad">{state.error}</p>}</div>
+      <div role="alert">{state && <ErrorNote>{state.error}</ErrorNote>}</div>
     </form>
   );
 }

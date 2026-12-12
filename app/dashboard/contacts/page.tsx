@@ -68,15 +68,15 @@ export default async function ContactsPage({ searchParams }: Props) {
       </div>
 
       {/* The key makes the fields reset when someone follows the "Clear" link. */}
-      <form key={`${q}|${list}`} className="flex flex-wrap items-end gap-3" role="search">
+      <form key={`${q}|${list}`} className="flex flex-wrap items-end gap-3 rounded-lg bg-wash p-4" role="search">
         <div className="min-w-0 flex-1 basis-48">
-          <label htmlFor="q" className="text-sm font-semibold">
+          <label htmlFor="q" className="font-semibold">
             Search
           </label>
           <input id="q" name="q" type="search" defaultValue={q} maxLength={200} className={`${fieldStyles} mt-1`} />
         </div>
         <div className="min-w-0 flex-1 basis-48">
-          <label htmlFor="list" className="text-sm font-semibold">
+          <label htmlFor="list" className="font-semibold">
             List
           </label>
           <select id="list" name="list" defaultValue={list ?? ""} className={`${fieldStyles} mt-1`}>
@@ -106,8 +106,8 @@ export default async function ContactsPage({ searchParams }: Props) {
       </div>
 
       {contacts.length === 0 ? (
-        <div className="mt-3 rounded-md border border-dashed border-line bg-surface px-6 py-12 text-center">
-          <h2 className="font-semibold">{filtered ? "Nobody matches" : "No contacts yet"}</h2>
+        <div className="mt-3 rounded-lg bg-wash px-6 py-14 text-center">
+          <h2 className="text-xl font-bold">{filtered ? "Nobody matches" : "No contacts yet"}</h2>
           <p className="mx-auto mt-2 max-w-sm text-sm text-muted">
             {filtered
               ? "Try part of a name or address, or choose another list."
@@ -117,16 +117,18 @@ export default async function ContactsPage({ searchParams }: Props) {
       ) : (
         <ul aria-label="Contacts" className="mt-3 divide-y divide-line border-y border-line">
           {contacts.map((c) => (
-            <li key={c.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4">
+            <li key={c.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-3">
               <div className="min-w-0 flex-1 basis-64">
-                <p className="font-semibold break-words">{`${c.first_name} ${c.last_name}`.trim() || c.email}</p>
-                {(c.first_name || c.last_name) && <p className="text-sm break-all">{c.email}</p>}
-                <p className="mt-1 text-sm break-words text-muted">
+                <p className="text-lg font-bold break-words">{`${c.first_name} ${c.last_name}`.trim() || c.email}</p>
+                {(c.first_name || c.last_name) && <p className="break-all">{c.email}</p>}
+                <p className="text-sm break-words text-muted">
                   {CONSENT_SOURCES[c.consent_source]}
                   {c.consent_note && `: ${c.consent_note}`}
                 </p>
                 {c.blocked_reason && (
-                  <p className="mt-1 text-sm font-semibold text-bad">Do not email: {BLOCKED[c.blocked_reason]}</p>
+                  <p className="mt-1 font-semibold">
+                    <span className="marked">Do not email: {BLOCKED[c.blocked_reason]}</span>
+                  </p>
                 )}
               </div>
               {canEdit && <ContactActions id={c.id} email={c.email} blocked={c.blocked_reason !== null} />}

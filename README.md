@@ -9,7 +9,7 @@ It is a class project. The demo works with invented contacts, and **it cannot se
 
 | Route | What it is |
 | --- | --- |
-| `/` | Product name, pitch, **Get started** button |
+| `/` | What Patchmade does, with an example email you can fix using the app's own checks |
 | `/demo` | Opens a guest workspace with invented contacts. No email address needed. Deleted after 24 hours |
 | `/login` | For presenter accounts made by hand in Supabase. There is no public sign-up |
 | `/dashboard/contacts` | Search, import from CSV, export, stop emailing someone for good |
@@ -88,7 +88,7 @@ This creates the `health` table with one seed row and turns Row Level Security o
 
 ### The demo's settings
 
-The demo needs three more things in Supabase:
+The demo is closed unless the site is built with `NEXT_PUBLIC_DEMO_OPEN=true` in `.env.local`. Before opening it, do these in Supabase:
 
 - **Authentication → Sign In / Providers:** allow anonymous sign-ins. Guests get a real but temporary login.
 - **Authentication → Attack Protection:** turn on CAPTCHA with Cloudflare Turnstile and paste the *secret* key there. Put the *site* key in `.env.local` as `NEXT_PUBLIC_TURNSTILE_SITE_KEY`. Don't open the demo to the public without this.
@@ -195,6 +195,10 @@ The Worker name in the dashboard must match `"name": "patchmade"` in `wrangler.j
 | `Invalid API key` | Wrong key copied. Use anon or publishable, from the same project as the URL. |
 | **Connected, no data** | Table exists but is empty: `insert into public.health (message) values ('ok');` |
 | `Network connection failed` | URL typo, or the Supabase project is paused (free projects pause when idle). |
+
+## License
+
+[MIT](LICENSE). You may reuse this code, as long as you keep the copyright notice that credits the author.
 
 ## Notes
 

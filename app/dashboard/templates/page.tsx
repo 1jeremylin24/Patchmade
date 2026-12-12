@@ -19,7 +19,7 @@ export default async function TemplatesPage() {
       <PageHeader title="Templates" description="Emails you can write once and use again." />
 
       {templates.length === 0 ? (
-        <p className="border-y border-line py-6 text-muted">
+        <p className="rounded-lg bg-wash px-6 py-10 text-lg text-muted">
           No templates yet.{canEdit && " Pick a starting point below. You can change every word."}
         </p>
       ) : (
@@ -29,7 +29,7 @@ export default async function TemplatesPage() {
               <div className="min-w-0 flex-1 basis-64">
                 <Link
                   href={`/dashboard/templates/${template.id}`}
-                  className="inline-block py-1 font-semibold break-words underline underline-offset-4"
+                  className="inline-block py-1 text-lg font-bold break-words underline decoration-ink/30 hover:decoration-ink"
                 >
                   {template.name}
                 </Link>
@@ -43,7 +43,7 @@ export default async function TemplatesPage() {
 
       {canEdit && (
         <section aria-labelledby="start" className="mt-10">
-          <h2 id="start" className="text-lg font-semibold">
+          <h2 id="start" className="text-2xl font-bold">
             Start a new template
           </h2>
           <ul className="mt-4 flex flex-wrap gap-3">

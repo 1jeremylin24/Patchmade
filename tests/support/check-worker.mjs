@@ -9,6 +9,7 @@ const env = {
   ...process.env,
   NEXT_PUBLIC_SUPABASE_URL: "http://localhost:54321",
   NEXT_PUBLIC_SUPABASE_ANON_KEY: "test-key",
+  NEXT_PUBLIC_DEMO_OPEN: "true",
   NEXT_PUBLIC_TURNSTILE_SITE_KEY: "1x00000000000000000000AA", // Cloudflare's public "always passes" key
 };
 
@@ -44,6 +45,12 @@ try {
   const errors = [];
   page.on("console", (message) => message.type() === "error" && errors.push(message.text()));
   page.on("pageerror", (error) => errors.push(error.message));
+
+  // Cloudflare builds even "static" pages on request, so a page that worked in Node can still fail here.
+  for (const path of ["/", "/login", "/unsubscribe/not-a-token"]) {
+    const { status } = await fetch(URL + path);
+    if (status !== 200) throw new Error(`${path} answered ${status}`);
+  }
 
   await page.goto(`${URL}/demo`);
   await page.waitForFunction(() => document.querySelector("[name=cf-turnstile-response]")?.value);

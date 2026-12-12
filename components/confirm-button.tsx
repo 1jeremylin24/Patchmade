@@ -2,6 +2,7 @@
 
 import { useId, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/button";
+import { ErrorNote } from "@/components/notice";
 
 type Outcome = { ok: true } | { ok: false; error: string };
 type Props = {
@@ -35,7 +36,7 @@ export function ConfirmButton({ label, fullLabel, question, consequence, action 
   return (
     <>
       <Button
-        kind="secondary"
+        kind="quiet"
         aria-label={fullLabel}
         onClick={() => {
           setError("");
@@ -47,13 +48,13 @@ export function ConfirmButton({ label, fullLabel, question, consequence, action 
       <dialog
         ref={dialog}
         aria-labelledby={titleId}
-        className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-md border border-line bg-surface p-6 text-ink backdrop:bg-ink/40"
+        className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-xl bg-white p-6 text-ink shadow-2xl backdrop:bg-ink/60 sm:p-8"
       >
-        <h2 id={titleId} className="font-semibold break-words">
+        <h2 id={titleId} className="text-2xl leading-tight font-bold break-words">
           {question}
         </h2>
-        <p className="mt-2 text-sm text-muted">{consequence}</p>
-        <div role="alert">{error && <p className="mt-3 text-sm text-bad">{error}</p>}</div>
+        <p className="mt-3 text-muted">{consequence}</p>
+        <div role="alert">{error && <ErrorNote>{error}</ErrorNote>}</div>
         <div className="mt-6 flex flex-wrap gap-3">
           <Button disabled={pending} onClick={confirm}>
             {pending ? "Working..." : label}

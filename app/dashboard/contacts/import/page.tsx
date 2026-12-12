@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
+import { BackLink } from "@/components/back-link";
 import { PageHeader } from "@/components/page-header";
 import { getLists } from "@/lib/contacts";
 import { requireWorkspace } from "@/lib/workspace";
@@ -15,9 +15,7 @@ export default async function ImportPage() {
 
   return (
     <>
-      <Link href="/dashboard/contacts" className="mb-4 inline-block py-1 text-sm text-accent-ink underline">
-        Back to contacts
-      </Link>
+      <BackLink href="/dashboard/contacts">Back to contacts</BackLink>
       <PageHeader title="Import contacts" description="Add people from a spreadsheet saved as CSV." />
       <ImportWizard demo={workspace.is_demo} lists={lists.map((list) => list.name)} />
     </>

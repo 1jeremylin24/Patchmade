@@ -1,3 +1,4 @@
+import { buttonStyles } from "@/components/button";
 import { ConfirmResult } from "./confirm-result";
 import type { Campaign, Recipient } from "@/lib/campaigns";
 
@@ -14,7 +15,7 @@ type Props = { campaign: Campaign; recipients: Recipient[]; canPretend: boolean 
 export function Recipients({ campaign, recipients, canPretend }: Props) {
   return (
     <section aria-labelledby="people" className="mt-10">
-      <h2 id="people" className="text-lg font-semibold">
+      <h2 id="people" className="text-2xl font-bold">
         People
       </h2>
       <p className="mt-1 text-sm text-muted">
@@ -30,14 +31,14 @@ export function Recipients({ campaign, recipients, canPretend }: Props) {
               {person.unsubscribed && ", then unsubscribed"}
             </p>
             {canPretend && person.status === "delivered" && (
-              <div className="mt-3 flex flex-wrap items-center gap-2">
+              <div className="-ml-3 mt-1 flex flex-wrap items-center">
                 {!person.unsubscribed && (
                   <a
                     href={`/unsubscribe/${person.token}`}
                     target="_blank"
                     rel="noreferrer"
                     aria-label={`Open their unsubscribe page: ${person.email} (new tab)`}
-                    className="inline-flex min-h-11 items-center pr-3 text-sm text-accent-ink underline"
+                    className={buttonStyles.quiet}
                   >
                     Open their unsubscribe page
                   </a>
