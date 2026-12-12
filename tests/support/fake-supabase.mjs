@@ -77,6 +77,11 @@ async function handle(request, body) {
       return [204, null];
     case "/rest/v1/health":
       return [200, await queryAs(db, user, "select message from health limit 1")];
+    // Skips a campaign's waiting time, then runs the sender as the every-minute job would.
+    case "/test/send-now":
+      await db.query("update campaigns set send_at = now() where id = $1", [body.id]);
+      await db.exec("select private.process_campaigns()");
+      return [200, {}];
     // Lets a test expire the guest who owns this contact, then runs the hourly cleanup.
     case "/test/expire": {
       const mine = "select org_id from contacts where email = $1";

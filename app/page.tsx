@@ -7,9 +7,9 @@ export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 // Keep this honest: move a feature out of this list only when it works on the live site.
 const planned = [
-  ["Check", "See who will get the email, and what looks wrong, before it goes out."],
-  ["Undo", "Every send waits a few minutes, so you can take it back."],
-  ["Learn", "Read a report that says what happened without guessing from open rates."],
+  ["Unsubscribe", "A one-click way for people to leave a list, with no sign-in."],
+  ["Share", "Ask a second person to approve a campaign before it goes out."],
+  ["Send", "Real email, once we can do it safely."],
 ] as const;
 
 export default function HomePage() {
@@ -49,6 +49,10 @@ export default function HomePage() {
         <p className="mt-3 max-w-xl text-muted">
           Writing templates. Build an email from simple blocks, preview it on a phone or as plain text, and see what to
           fix, such as a missing image description.
+        </p>
+        <p className="mt-3 max-w-xl text-muted">
+          Practice campaigns. See who would get an email and what looks wrong, send it, and change your mind for five
+          minutes. Sending is simulated, and so is the report that follows.
         </p>
 
         <h2 className="mt-12 text-xl font-semibold tracking-tight">What we plan to build next</h2>

@@ -1,0 +1,133 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+
+async function expectAccessible(page: Page): Promise<void> {
+  await expect(page).toHaveTitle(/./);
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(violations).toEqual([]);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+}
+
+async function saveStarter(page: Page, starter: string, subject?: string): Promise<void> {
+  await page.goto(`/dashboard/templates/new?starter=${starter}`);
+  if (subject !== undefined) await page.getByLabel("Subject", { exact: true }).fill(subject);
+  await page.getByRole("button", { name: "Save template" }).click();
+  await expect(page).toHaveURL(/templates\/[0-9a-f-]{36}$/);
+}
+
+async function startWithTemplate(page: Page): Promise<void> {
+  await page.goto("/demo");
+  await page.getByRole("button", { name: "Start the demo" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Contacts" })).toBeVisible();
+  await saveStarter(page, "newsletter");
+}
+
+async function check(page: Page, template = "Newsletter"): Promise<void> {
+  await page.goto("/dashboard/campaigns/new");
+  await page.getByLabel("Template").selectOption({ label: template });
+  await page.getByLabel("Send to").selectOption({ label: "Garden members" });
+  await page.getByRole("button", { name: "Check before sending" }).click();
+}
+
+const campaignId = (page: Page) => page.url().split("/").pop();
+const skipAhead = async (page: Page) => {
+  const response = await page.request.post("http://localhost:54321/test/send-now", { data: { id: campaignId(page) } });
+  expect(response.ok()).toBe(true);
+};
+
+test("check, send, undo, send again, and read the report", async ({ page }) => {
+  await startWithTemplate(page);
+  await page.getByRole("link", { name: "Campaigns" }).click();
+  await expect(page.getByText("No campaigns yet")).toBeVisible();
+  await expectAccessible(page);
+
+  await check(page);
+  await expect(page.getByRole("heading", { name: "This goes to 7 people" })).toBeFocused();
+  await expect(page.getByText("1 person on this list unsubscribed or is blocked")).toBeVisible();
+  await expect(page.getByText("1 person has no first name")).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole("button", { name: "Send to 7 people" }).click();
+
+  await expect(page.getByRole("timer")).toHaveText(/Sends in 4:\d\d/);
+  await expectAccessible(page);
+  await page.getByRole("button", { name: "Undo: don't send this" }).click();
+  await expect(page.getByText("You cancelled this before anything was sent.")).toBeVisible();
+
+  await check(page);
+  await expect(page.getByText("in the last 24 hours")).toHaveCount(0);
+  await page.getByRole("button", { name: "Send to 7 people" }).click();
+  await expect(page.getByRole("timer")).toBeVisible();
+  await skipAhead(page);
+  await expect(page.getByText("7 of 7 people handled")).toBeVisible({ timeout: 15_000 }); // updates by itself
+  await expect(page.getByRole("button", { name: /Undo|Stop/ })).toHaveCount(0);
+  await expectAccessible(page);
+
+  await check(page);
+  await expect(page.getByText("you emailed 7 people of these in the last 24 hours")).toBeVisible();
+});
+
+test("a double click on Send creates one campaign", async ({ page }) => {
+  await startWithTemplate(page);
+  await check(page);
+  await page.getByRole("button", { name: "Send to 7 people" }).dblclick();
+  await expect(page.getByRole("timer")).toBeVisible();
+  await page.goto("/dashboard/campaigns");
+  await expect(page.getByRole("list", { name: "Campaigns" }).getByRole("listitem")).toHaveCount(1);
+});
+
+test("a template with mistakes cannot be sent", async ({ page }) => {
+  await startWithTemplate(page);
+  await saveStarter(page, "reminder", "Re: {{first_name}}");
+  await check(page, "Short reminder");
+  await expect(page.getByText("starts like a reply")).toBeVisible();
+  await expect(page.getByText("with no fallback")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Send to/ })).toHaveCount(0);
+});
+
+test("changing anything after the check means checking again", async ({ page }) => {
+  await startWithTemplate(page);
+  await check(page);
+  await expect(page.getByRole("button", { name: "Send to 7 people" })).toBeVisible();
+  await page.getByLabel("Later").check();
+  await expect(page.getByRole("button", { name: /^(Send to|Schedule for)/ })).toHaveCount(0);
+});
+
+test("scheduling uses the visitor's own time zone and refuses the past", async ({ browser }) => {
+  const context = await browser.newContext({ timezoneId: "America/New_York" });
+  const page = await context.newPage();
+  await startWithTemplate(page);
+  await page.goto("/dashboard/campaigns/new");
+  await page.getByLabel("Template").selectOption({ label: "Newsletter" });
+  await page.getByLabel("Send to").selectOption({ label: "Garden members" });
+  await page.getByLabel("Later").check();
+  await expect(page.getByText("America/New_York")).toBeVisible();
+  await page.getByLabel("Date and time").fill("2020-01-01T09:00");
+  await page.getByRole("button", { name: "Check before sending" }).click();
+  await page.getByRole("button", { name: "Schedule for 7 people" }).click();
+  await expect(page.getByText("in the future")).toBeVisible();
+
+  const day = new Date(Date.now() + 3 * 86_400_000).toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+  await page.getByLabel("Date and time").fill(`${day}T09:00`);
+  await page.getByRole("button", { name: "Check before sending" }).click();
+  await page.getByRole("button", { name: "Schedule for 7 people" }).click();
+  await expect(page.getByRole("timer")).toHaveText("Waiting for its time");
+  await expect(page.getByText(/9:00\sAM/)).toBeVisible();
+  await context.close();
+});
+
+test("another guest's campaign address shows Not found", async ({ page, browser }) => {
+  await startWithTemplate(page);
+  await check(page);
+  await page.getByRole("button", { name: "Send to 7 people" }).click();
+  await expect(page.getByRole("timer")).toBeVisible();
+
+  const context = await browser.newContext();
+  const other = await context.newPage();
+  await startWithTemplate(other);
+  await other.goto(page.url());
+  await expect(other.getByRole("heading", { name: "Page not found" })).toBeVisible();
+  await context.close();
+});

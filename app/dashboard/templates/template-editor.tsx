@@ -58,8 +58,20 @@ export function TemplateEditor({ id, initial, sender, canEdit }: Props) {
   useEffect(() => {
     if (current === saved) return;
     const warn = (event: BeforeUnloadEvent): void => event.preventDefault();
+    // The browser only warns when leaving the site. Links inside the app need their own question.
+    const ask = (event: MouseEvent): void => {
+      const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
+      if (link && !window.confirm("Leave without saving your changes?")) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    };
     window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
+    document.addEventListener("click", ask, true);
+    return () => {
+      window.removeEventListener("beforeunload", warn);
+      document.removeEventListener("click", ask, true);
+    };
   }, [current, saved]);
 
   // After adding or removing a block, put the keyboard somewhere useful instead of losing its place.
@@ -230,7 +242,7 @@ export function TemplateEditor({ id, initial, sender, canEdit }: Props) {
         </section>
 
         {canEdit && (
-          <div className="sticky bottom-0 -mx-1 mt-8 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line bg-paper px-1 py-3">
+          <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line pt-6">
             <Button type="submit" disabled={pending}>
               {pending ? "Saving..." : "Save template"}
             </Button>

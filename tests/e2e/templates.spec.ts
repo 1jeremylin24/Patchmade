@@ -52,6 +52,17 @@ test("write, preview, save, reopen and delete a template", async ({ page }) => {
   await expect(page.getByText("No templates yet")).toBeVisible();
 });
 
+test("leaving with unsaved changes asks first", async ({ page }) => {
+  await openStarter(page, "Newsletter");
+  await page.getByLabel("Subject", { exact: true }).fill("Not saved");
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await page.getByRole("link", { name: "Back to templates" }).click();
+  await expect(page.getByLabel("Subject", { exact: true })).toHaveValue("Not saved");
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("link", { name: "Back to templates" }).click();
+  await expect(page).toHaveURL("/dashboard/templates");
+});
+
 test("blocks can be added, moved and removed with the keyboard alone", async ({ page }) => {
   await openStarter(page, "Blank");
   const group = page.getByRole("group", { name: "Add a block" });
