@@ -71,7 +71,7 @@ try {
   await browser.close();
   for (const { pid } of servers) {
     if (process.platform === "win32") execSync(`taskkill /PID ${pid} /T /F`, { stdio: "ignore" });
-    else process.kill(pid);
+    else process.kill(pid, "SIGKILL");
   }
 }
 process.exit(failed ? 1 : 0);

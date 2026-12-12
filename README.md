@@ -1,7 +1,7 @@
 # Patchmade
 
 A mass email sender for companies: upload a CSV, manage contact lists, write templates, send campaigns.
-This is the starter: placeholder pages, a Supabase connection check, and Cloudflare deployment.
+It is a class project. The demo works with invented contacts, and **it cannot send email**: sending is simulated.
 
 **Stack:** Next.js 16 (App Router) · React 19 · TypeScript (strict) · Tailwind CSS 4 · Supabase · Cloudflare Workers via [OpenNext](https://opennext.js.org/cloudflare) · pnpm
 
@@ -10,18 +10,27 @@ This is the starter: placeholder pages, a Supabase connection check, and Cloudfl
 | Route | What it is |
 | --- | --- |
 | `/` | Product name, pitch, **Get started** button |
-| `/dashboard` | Redirects to Contacts. Sidebar with Contacts, Templates, Campaigns (empty states) |
+| `/demo` | Opens a guest workspace with invented contacts. No email address needed. Deleted after 24 hours |
+| `/login` | For presenter accounts made by hand in Supabase. There is no public sign-up |
+| `/dashboard/contacts` | Search, import from CSV, export, stop emailing someone for good |
+| `/dashboard/templates` | Block editor with preview and checks |
+| `/dashboard/campaigns` | Check, send (simulated), undo, stop, report |
+| `/unsubscribe/[token]` | Public unsubscribe page. Mail apps use `POST /api/unsubscribe/[token]` |
 | `/status` | Reads one row from the Supabase `health` table and shows **Connected** or the error |
 
 ## Project layout
 
 ```
 app/                  Pages (App Router). loading.tsx / error.tsx = loading and error states
-  dashboard/          Sidebar layout + Contacts, Templates, Campaigns
-  status/             Supabase health check
-components/           Small shared UI pieces (empty state, error panel, nav)
-lib/supabase/         Supabase clients (server.ts for server code, client.ts for the browser)
-supabase/migrations/  SQL to run in your Supabase project
+proxy.ts              Refreshes login sessions before dashboard pages load
+components/           Small shared UI pieces
+lib/                  Logic: contact-import.ts (CSV), email.ts (builds emails), workspace.ts (who is signed in)
+lib/supabase/         Supabase clients
+supabase/migrations/  SQL to run in your Supabase project, in number order
+tests/unit/           Logic and database tests (a real Postgres runs inside the tests)
+tests/e2e/            Browser tests
+tests/support/        A stand-in for Supabase, so tests need no account or keys
+public/samples/       CSV files to try in the demo
 open-next.config.ts   OpenNext adapter config (Next.js → Cloudflare Worker)
 wrangler.jsonc        Cloudflare Worker config (name, domain, flags)
 ```
@@ -70,11 +79,20 @@ Then get your keys. In the Supabase dashboard open your project → **Project Se
 
 1. In the Supabase dashboard open **SQL Editor** → **New query**.
 2. Paste the full contents of [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql) and click **Run**.
+   Then do the same with every other file in that folder, in number order.
 3. Check it: **Table Editor** → `health` should have one row with message `ok`.
 
 This creates the `health` table with one seed row and turns Row Level Security on. A policy lets anyone **read** it. Nobody can write to it with the public key.
 
 (Optional: if you use the [Supabase CLI](https://supabase.com/docs/guides/cli), `supabase link` then `supabase db push` runs the same file.)
+
+### The demo's settings
+
+The demo needs three more things in Supabase:
+
+- **Authentication → Sign In / Providers:** allow anonymous sign-ins. Guests get a real but temporary login.
+- **Authentication → Attack Protection:** turn on CAPTCHA with Cloudflare Turnstile and paste the *secret* key there. Put the *site* key in `.env.local` as `NEXT_PUBLIC_TURNSTILE_SITE_KEY`. Don't open the demo to the public without this.
+- **Integrations → Cron:** two jobs should exist, `delete-expired-demos` and `simulate-campaigns`. The migrations create them.
 
 ### 3. Environment variables (local)
 
@@ -162,8 +180,9 @@ The Worker name in the dashboard must match `"name": "patchmade"` in `wrangler.j
 | `pnpm run deploy` | Build the Worker and deploy it to Cloudflare. Use `run`: plain `pnpm deploy` is a different, built-in pnpm command |
 | `pnpm lint` | ESLint |
 | `pnpm typecheck` | TypeScript check (`tsc --noEmit`) |
-| `pnpm test` | Logic tests (Vitest) |
-| `pnpm test:e2e` | Browser and accessibility tests (Playwright). Run `pnpm build` first; the first time, also run `pnpm exec playwright install chromium` |
+| `pnpm test` | Logic and database tests (Vitest) |
+| `pnpm test:e2e` | Browser and accessibility tests (Playwright). Builds the site itself. The first time, run `pnpm exec playwright install chromium` |
+| `pnpm test:worker` | Runs the demo on Cloudflare's own runtime. Do this before every deploy |
 | `pnpm cf-typegen` | Generate types for Cloudflare bindings (when you add KV, R2, etc.) |
 
 ## Troubleshooting `/status`

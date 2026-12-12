@@ -8,8 +8,10 @@ It is a **class project**: keep code simple and readable, and add comments where
 - **Live:** https://patchmade.app (Cloudflare Worker `patchmade`, custom domain set in `wrangler.jsonc`).
 - **Supabase:** project ref `cngsdusqfqhszfyaprln` (`https://cngsdusqfqhszfyaprln.supabase.co`).
   Migration `supabase/migrations/0001_init.sql` **has already been run**. The `health` table exists with one `ok` row.
-- **Pages:** `/` (home), `/dashboard` → Contacts / Templates / Campaigns (empty-state placeholders only), `/status` (Supabase health check). https://patchmade.app/status shows **Connected**.
-- **No real features yet.** Next likely work: auth (Supabase Auth + middleware), then CSV upload into a contacts table.
+- **Built, tested locally, not deployed as of 2026-12-11:** guest demo, contacts and CSV import, templates, campaigns, unsubscribe. The live site still runs the old starter until the user deploys.
+- **Migrations 0002 to 0006 have not been run on any Supabase project yet.** Once one has been run on the live project, never edit it; add a new file instead.
+- **Sending is simulated** by `private.process_campaigns()` in SQL. There is no email provider and no key for one. Keep it that way until Part B of the plan.
+- **The plan** is `research/plan/Patchmade build plan.md`, and the user's own to-do list is `research/plan/Your manual steps.md`. Both are private and exist only on the user's computer.
 
 ## If the user says "set this up" on a new computer
 
@@ -31,13 +33,13 @@ Do these in order and report what happened:
 | Command | Notes |
 | --- | --- |
 | `pnpm dev` | Local dev at :3000 |
-| `pnpm lint` / `pnpm typecheck` / `pnpm test` / `pnpm build` / `pnpm test:e2e` | Run all five, in this order, before saying work is done |
+| `pnpm lint` / `pnpm typecheck` / `pnpm test` / `pnpm test:e2e` / `pnpm test:worker` | Run all five before saying work is done. The last one is needed because some bugs only appear on Cloudflare's runtime |
 | `pnpm preview` | Builds the Worker and runs it locally in workerd (:8787) |
 | `pnpm run deploy` | Deploys to Cloudflare / patchmade.app. **Must include `run`**: plain `pnpm deploy` is pnpm's own built-in command and does something else |
 
 ## Rules from the user
 
-- **Ask before adding any dependency** beyond the existing stack (Next.js 16, React 19, TypeScript strict, Tailwind 4, @supabase/supabase-js, @supabase/ssr, @opennextjs/cloudflare, wrangler, ESLint, Vitest, Playwright, @axe-core/playwright). Already approved for later phases: zod, papaparse.
+- **Ask before adding any dependency** beyond the existing stack (Next.js 16, React 19, TypeScript strict, Tailwind 4, @supabase/supabase-js, @supabase/ssr, @opennextjs/cloudflare, wrangler, ESLint, Vitest, Playwright, @axe-core/playwright, @electric-sql/pglite, zod, papaparse).
 - **Do not commit or push until the user says so.** Remote: `origin` → github.com/1jeremylin24/patchmade, branch `main`.
 - **Never hardcode or commit Supabase keys.** Keys come only from env vars. `.env*` is git-ignored, except `.env.example`.
 - Deploying to production (`pnpm run deploy`) is outward-facing. Confirm with the user first unless they asked for it.
@@ -58,9 +60,19 @@ Do these in order and report what happened:
 - **New migrations:** add `supabase/migrations/000N_name.sql`, make them safe to re-run (`if not exists`, `drop policy if exists`), enable RLS on every table, and have the user paste them into the Supabase SQL Editor (the Supabase CLI isn't installed).
 - After deleting a route file, a stale `.next/types` can make `tsc` fail. `rm -rf .next` fixes it.
 
+## How the app keeps data safe
+
+- **Every table has `org_id` and Row Level Security.** People can only read. All changes go through SQL functions that check `private.can_edit(org)`. New public tables and functions must be covered by `tests/unit/database.test.ts`, which fails if one is missed.
+- **Supabase returns at most 1,000 rows per request** and drops the rest silently. Fetch in batches (see `allContacts`).
+- **Call `requireWorkspace()` in every dashboard page and action**, not only the layout.
+- **Demo workspaces only accept `example.com`, `.org` and `.net` addresses.** A database trigger enforces it. Never loosen it.
+- **`suppressions` is the do-not-email list.** It is keyed by address, so it survives deleting and re-importing someone. Nothing may remove a row.
+- **Email HTML is built only in `lib/email.ts`**, which escapes everything. Don't add raw HTML blocks.
+
 ## Code layout
 
 - `app/`: App Router pages. Each route section has `loading.tsx` / `error.tsx` for loading and error states.
-- `components/`: small shared UI (`empty-state`, `error-panel`, `dashboard-nav`, `page-header`, `button-link`).
+- `components/`: small shared UI. `confirm-button` is for anything that can't be undone.
+- `lib/`: logic with no UI. Server actions return `Result` (`lib/result.ts`) with a message written for the user.
 - `lib/supabase/`: `env.ts` (reads env vars, returns null if missing), `server.ts` (server client using cookies), `client.ts` (browser client).
 - Design tokens are in `app/globals.css` (`@theme`): paper background, ink text, one orange accent (`accent`), hairline borders (`line`). Keep this plain direction. No gradients, no generic three-card heroes. Everything must work on phones and with a keyboard.
