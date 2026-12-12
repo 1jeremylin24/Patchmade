@@ -37,7 +37,7 @@ Do these in order and report what happened:
 
 ## Rules from the user
 
-- **Ask before adding any dependency** beyond the existing stack (Next.js 15, React 19, TypeScript strict, Tailwind 4, @supabase/supabase-js, @supabase/ssr, @opennextjs/cloudflare, wrangler, ESLint, Vitest, Playwright, @axe-core/playwright). Already approved for later phases: zod, papaparse.
+- **Ask before adding any dependency** beyond the existing stack (Next.js 16, React 19, TypeScript strict, Tailwind 4, @supabase/supabase-js, @supabase/ssr, @opennextjs/cloudflare, wrangler, ESLint, Vitest, Playwright, @axe-core/playwright). Already approved for later phases: zod, papaparse.
 - **Do not commit or push until the user says so.** Remote: `origin` → github.com/1jeremylin24/patchmade, branch `main`.
 - **Never hardcode or commit Supabase keys.** Keys come only from env vars. `.env*` is git-ignored, except `.env.example`.
 - Deploying to production (`pnpm run deploy`) is outward-facing. Confirm with the user first unless they asked for it.
@@ -49,9 +49,11 @@ Do these in order and report what happened:
 - **Private notes live in `research/`**, which is git-ignored because this repo is public. The build plan is in `research/plan/`.
 - **To test `www` forwarding locally**, run `pnpm preview --host www.patchmade.app`. A `Host` header sent to the preview server is replaced.
 - **`NEXT_PUBLIC_*` env vars are baked in at build time.** They must exist where the build runs (`.env.local` locally, or *build* variables in Cloudflare Workers Builds). Cloudflare runtime variables alone won't work.
+- **`proxy.ts` (Next 16's name for middleware) is experimental on OpenNext.** We tested login refresh on workerd on 2026-12-11 with adapter 1.20.20 and it worked. Retest after upgrading Next.js or the adapter.
+- **pnpm refuses packages published in the last day.** Pick an older version; don't add an exception.
 - **Don't add `export const runtime = "edge"`.** OpenNext doesn't support it. Pages run on the Node.js runtime inside the Worker (`nodejs_compat`).
 - `/status` must stay `export const dynamic = "force-dynamic"`, or it gets prerendered at build time and stops testing the live connection.
-- **TypeScript is pinned to 5.x.** Next 15 and typescript-eslint don't support TS 6.1+/7. Don't upgrade it.
+- **TypeScript is pinned to 5.x.** eslint-config-next 16.5 and typescript-eslint don't support TS 6.1+/7. Don't upgrade it.
 - `pnpm-workspace.yaml` `allowBuilds` lets esbuild/workerd/sharp run install scripts (pnpm blocks them by default).
 - **New migrations:** add `supabase/migrations/000N_name.sql`, make them safe to re-run (`if not exists`, `drop policy if exists`), enable RLS on every table, and have the user paste them into the Supabase SQL Editor (the Supabase CLI isn't installed).
 - After deleting a route file, a stale `.next/types` can make `tsc` fail. `rm -rf .next` fixes it.

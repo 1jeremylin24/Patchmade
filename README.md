@@ -3,7 +3,7 @@
 A mass email sender for companies: upload a CSV, manage contact lists, write templates, send campaigns.
 This is the starter: placeholder pages, a Supabase connection check, and Cloudflare deployment.
 
-**Stack:** Next.js 15 (App Router) · React 19 · TypeScript (strict) · Tailwind CSS 4 · Supabase · Cloudflare Workers via [OpenNext](https://opennext.js.org/cloudflare) · pnpm
+**Stack:** Next.js 16 (App Router) · React 19 · TypeScript (strict) · Tailwind CSS 4 · Supabase · Cloudflare Workers via [OpenNext](https://opennext.js.org/cloudflare) · pnpm
 
 ## Pages
 
@@ -182,5 +182,5 @@ The Worker name in the dashboard must match `"name": "patchmade"` in `wrangler.j
 - `pnpm-workspace.yaml` sets `nodeLinker: hoisted`, because the Cloudflare build fails on Windows with pnpm's default layout.
 - GitHub runs lint, types, tests and build on every push to `main` and every pull request (`.github/workflows/ci.yml`).
 - `pnpm-workspace.yaml` allows install scripts for `esbuild`, `workerd`, and `sharp`. pnpm blocks them by default, and wrangler/OpenNext need them.
-- TypeScript is pinned to 5.x because Next.js 15 and typescript-eslint don't support TypeScript 6.1+ / 7 yet.
+- TypeScript is pinned to 5.x because Next.js and typescript-eslint don't support TypeScript 6.1+ / 7 yet.
 - `next.config.ts` calls `initOpenNextCloudflareForDev()` so `pnpm dev` can use Cloudflare bindings later.
