@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-const pages = ["/", "/status", "/dashboard/contacts", "/dashboard/templates", "/dashboard/campaigns", "/no-such-page"];
+const pages = ["/", "/status", "/demo", "/login", "/no-such-page"];
 
 for (const path of pages) {
   test(`${path} is accessible, fits the screen and logs no errors`, async ({ page }) => {
@@ -43,7 +43,7 @@ test("only public pages are offered to search engines", async ({ page, request }
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://patchmade.app");
   await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
 
-  for (const path of ["/status", "/dashboard/contacts"]) {
+  for (const path of ["/status", "/demo", "/login"]) {
     await page.goto(path);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
     await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);

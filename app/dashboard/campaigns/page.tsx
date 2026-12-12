@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
+import { requireWorkspace } from "@/lib/workspace";
 
 export const metadata: Metadata = { title: "Campaigns" };
 
-export default function CampaignsPage() {
+export default async function CampaignsPage() {
+  await requireWorkspace();
   return (
     <>
       <PageHeader title="Campaigns" description="A template sent to a contact list." />

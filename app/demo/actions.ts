@@ -1,0 +1,68 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { getSupabaseEnv } from "@/lib/supabase/env";
+import { getSupabase } from "@/lib/workspace";
+
+export type FormState = { error: string } | null;
+
+const BOT_CHECK = "The check that you're a person didn't finish. Please wait for it, then try again.";
+const CLOSED = "The demo isn't open yet. Please check back soon.";
+
+// Supabase checks this with Cloudflare when "CAPTCHA protection" is on in its settings.
+function botCheck(form: FormData): { captchaToken?: string } {
+  const token = form.get("cf-turnstile-response");
+  return typeof token === "string" && token ? { captchaToken: token } : {};
+}
+
+/** Opens a guest workspace. No email address is asked for, and none is sent. */
+export async function startDemo(form: FormData): Promise<FormState> {
+  if (!getSupabaseEnv()) return { error: CLOSED };
+  const supabase = await getSupabase();
+
+  const { data: login } = await supabase.auth.getClaims();
+  if (login) {
+    const { error } = await supabase.rpc("create_demo_workspace");
+    if (!error) redirect("/dashboard/contacts");
+    // The guest was probably deleted after 24 hours while this browser still held the old login.
+    await supabase.auth.signOut({ scope: "local" });
+  }
+
+  const { error: signInError } = await supabase.auth.signInAnonymously({ options: botCheck(form) });
+  if (signInError) {
+    console.error("Guest sign-in failed:", signInError.code, signInError.status);
+    if (signInError.code === "captcha_failed") return { error: BOT_CHECK };
+    return { error: signInError.status === 429 ? "The demo is busy. Please try again in a few minutes." : CLOSED };
+  }
+  const { error } = await supabase.rpc("create_demo_workspace");
+  if (error) {
+    console.error("Creating a demo workspace failed:", error.code);
+    return { error: "We couldn't set up your demo. Please try again." };
+  }
+  redirect("/dashboard/contacts");
+}
+
+const credentials = z.object({ email: z.email(), password: z.string().min(1).max(200) });
+
+/** For the presenter accounts created by hand in Supabase. There is no public sign-up yet. */
+export async function signIn(form: FormData): Promise<FormState> {
+  const parsed = credentials.safeParse({ email: form.get("email"), password: form.get("password") });
+  if (!parsed.success) return { error: "Enter your email address and password." };
+  if (!getSupabaseEnv()) return { error: "Signing in isn't available right now." };
+
+  const supabase = await getSupabase();
+  const { error: signInError } = await supabase.auth.signInWithPassword({ ...parsed.data, options: botCheck(form) });
+  if (signInError?.code === "captcha_failed") return { error: BOT_CHECK };
+  // The same message for every cause, so this form can't reveal who has an account.
+  if (signInError) return { error: "That email and password don't match an account." };
+  const { error } = await supabase.rpc("create_demo_workspace");
+  if (error) return { error: "We couldn't open your workspace. Please try again." };
+  redirect("/dashboard/contacts");
+}
+
+export async function signOut(): Promise<void> {
+  const supabase = await getSupabase();
+  await supabase.auth.signOut({ scope: "local" });
+  redirect("/");
+}

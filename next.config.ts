@@ -8,10 +8,12 @@ const isDev = process.env.NODE_ENV === "development";
 // 'unsafe-eval' and ws: are only for the dev server's live reload.
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+  // challenges.cloudflare.com is Turnstile, the bot check on the demo page.
+  `script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data:",
   `connect-src 'self' https://*.supabase.co${isDev ? " ws:" : ""}`,
+  "frame-src https://challenges.cloudflare.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

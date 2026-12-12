@@ -7,7 +7,6 @@ export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 // Keep this honest: move a feature out of this list only when it works on the live site.
 const planned = [
-  ["Import", "Upload a CSV and get a plain summary: who is ready, who looks mistyped, and who unsubscribed and stays off."],
   ["Write", "Build reusable templates that people using screen readers can read too."],
   ["Check", "See who will get the email, and what looks wrong, before it goes out."],
   ["Undo", "Every send waits a few minutes, so you can take it back."],
@@ -39,10 +38,17 @@ export default function HomePage() {
           people. It&apos;s a class project, and we&apos;re building it in the open.
         </p>
         <div className="mt-8">
-          <ButtonLink href="/dashboard/contacts">Look around the empty dashboard</ButtonLink>
+          <ButtonLink href="/demo">Try the early demo</ButtonLink>
         </div>
 
-        <h2 className="mt-20 text-xl font-semibold tracking-tight">What we plan to build</h2>
+        <h2 className="mt-20 text-xl font-semibold tracking-tight">What works now</h2>
+        <p className="mt-2 max-w-xl text-muted">
+          Importing contacts. Upload a CSV of test addresses and get a plain summary: who is ready, who looks mistyped,
+          and who unsubscribed and stays off. You can search your contacts, export them, and stop emailing someone for
+          good.
+        </p>
+
+        <h2 className="mt-12 text-xl font-semibold tracking-tight">What we plan to build next</h2>
         <p className="mt-2 text-muted">None of this works yet. We&apos;ll update this page as each part does.</p>
         {/* A plain numbered list instead of feature cards. */}
         <ol className="mt-6 divide-y divide-line border-y border-line">
