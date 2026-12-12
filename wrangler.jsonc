@@ -12,6 +12,10 @@
   },
   // Serve the app on the domain bought through Cloudflare.
   // Cloudflare creates the DNS record and certificate on first deploy.
-  "routes": [{ "pattern": "patchmade.app", "custom_domain": true }],
+  "routes": [
+    { "pattern": "patchmade.app", "custom_domain": true },
+    // Only forwards to patchmade.app (see redirects in next.config.ts).
+    { "pattern": "www.patchmade.app", "custom_domain": true }
+  ],
   "observability": { "enabled": true }
 }

@@ -1,9 +1,13 @@
 import type { Metadata } from "next";
+import { SITE_DESCRIPTION, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "Patchmade", template: "%s · Patchmade" },
-  description: "Send email campaigns to your contact lists from a CSV.",
+  metadataBase: new URL(SITE_URL),
+  title: { default: "Patchmade: email campaigns for small organizations", template: "%s · Patchmade" },
+  description: SITE_DESCRIPTION,
+  openGraph: { siteName: "Patchmade", type: "website", locale: "en_US" },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

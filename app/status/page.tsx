@@ -3,7 +3,7 @@ import Link from "next/link";
 import { getSupabaseEnv } from "@/lib/supabase/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Status" };
+export const metadata: Metadata = { title: "Status", robots: { index: false } };
 
 // Run on every request (on the Cloudflare Worker), never prerender at build time.
 // Otherwise this page would show the build machine's result, not the live one.

@@ -1,10 +1,17 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ButtonLink } from "@/components/button-link";
+import { REPO_URL } from "@/lib/site";
 
-const steps = [
-  ["Upload", "Drop in a CSV of contacts. Patchmade checks the columns and removes duplicates."],
-  ["Write", "Save reusable templates with merge fields like {{first_name}}."],
-  ["Send", "Pick a list and a template, then send or schedule the campaign."],
+export const metadata: Metadata = { alternates: { canonical: "/" } };
+
+// Keep this honest: move a feature out of this list only when it works on the live site.
+const planned = [
+  ["Import", "Upload a CSV and get a plain summary: who is ready, who looks mistyped, and who unsubscribed and stays off."],
+  ["Write", "Build reusable templates that people using screen readers can read too."],
+  ["Check", "See who will get the email, and what looks wrong, before it goes out."],
+  ["Undo", "Every send waits a few minutes, so you can take it back."],
+  ["Learn", "Read a report that says what happened without guessing from open rates."],
 ] as const;
 
 export default function HomePage() {
@@ -12,28 +19,34 @@ export default function HomePage() {
     <div className="mx-auto flex min-h-dvh max-w-3xl flex-col px-4 sm:px-8">
       <header className="flex items-center justify-between border-b border-line py-5">
         <span className="font-mono text-sm font-semibold tracking-tight">patchmade</span>
-        <nav aria-label="Site">
-          <Link href="/status" className="text-sm text-muted underline-offset-4 hover:text-ink hover:underline">
-            System status
+        <nav aria-label="Site" className="flex gap-5">
+          <a href={REPO_URL} className="py-1 text-sm text-muted underline-offset-4 hover:text-ink hover:underline">
+            Code on GitHub
+          </a>
+          <Link href="/status" className="py-1 text-sm text-muted underline-offset-4 hover:text-ink hover:underline">
+            Status
           </Link>
         </nav>
       </header>
 
       <main id="main" className="flex-1 py-16 sm:py-24">
-        <p className="font-mono text-xs uppercase tracking-widest text-accent">Mass email for companies</p>
-        <h1 className="mt-4 text-5xl font-semibold tracking-tight sm:text-6xl">Patchmade</h1>
+        <p className="font-mono text-sm text-accent">In development. It can&apos;t send email yet.</p>
+        <h1 className="mt-4 max-w-2xl text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
+          Email campaigns you can check before they go out
+        </h1>
         <p className="mt-5 max-w-xl text-lg leading-relaxed text-muted">
-          Upload a CSV, organize your contacts, and send campaigns from templates your whole team can reuse.
+          Patchmade will help small organizations email their contacts without sending the wrong thing to the wrong
+          people. It&apos;s a class project, and we&apos;re building it in the open.
         </p>
         <div className="mt-8">
-          <ButtonLink href="/dashboard">
-            Get started <span aria-hidden="true">→</span>
-          </ButtonLink>
+          <ButtonLink href="/dashboard/contacts">Look around the empty dashboard</ButtonLink>
         </div>
 
+        <h2 className="mt-20 text-xl font-semibold tracking-tight">What we plan to build</h2>
+        <p className="mt-2 text-muted">None of this works yet. We&apos;ll update this page as each part does.</p>
         {/* A plain numbered list instead of feature cards. */}
-        <ol className="mt-20 divide-y divide-line border-y border-line">
-          {steps.map(([title, body], i) => (
+        <ol className="mt-6 divide-y divide-line border-y border-line">
+          {planned.map(([title, body], i) => (
             <li key={title} className="grid gap-1 py-5 sm:grid-cols-[4rem_8rem_1fr] sm:gap-4">
               <span className="font-mono text-sm text-muted">0{i + 1}</span>
               <span className="font-semibold">{title}</span>

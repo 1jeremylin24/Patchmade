@@ -1,0 +1,9 @@
+# Headers for static files, which Cloudflare serves without running the app.
+# Pages get theirs from next.config.ts.
+/*
+  X-Content-Type-Options: nosniff
+  Strict-Transport-Security: max-age=31536000
+
+# These file names change whenever their content changes, so browsers can keep them for a year.
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable

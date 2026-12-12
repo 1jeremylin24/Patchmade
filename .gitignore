@@ -24,3 +24,7 @@ pnpm-debug.log*
 
 # private research and planning notes: this repo is public, keep them local
 /research/
+
+# browser test output
+/test-results/
+/playwright-report/

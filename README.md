@@ -133,7 +133,7 @@ On the first deploy Cloudflare creates the DNS record and HTTPS certificate. Thi
 
 Then open <https://patchmade.app/status>. **Connected** means Cloudflare and Supabase are talking.
 
-To also serve `www.patchmade.app`, add `{ "pattern": "www.patchmade.app", "custom_domain": true }` to `routes`.
+`www.patchmade.app` is attached too, and forwards to `patchmade.app` (see `redirects` in `next.config.ts`).
 
 ### Option B: auto-deploy from GitHub (Workers Builds)
 
@@ -162,6 +162,8 @@ The Worker name in the dashboard must match `"name": "patchmade"` in `wrangler.j
 | `pnpm run deploy` | Build the Worker and deploy it to Cloudflare. Use `run`: plain `pnpm deploy` is a different, built-in pnpm command |
 | `pnpm lint` | ESLint |
 | `pnpm typecheck` | TypeScript check (`tsc --noEmit`) |
+| `pnpm test` | Logic tests (Vitest) |
+| `pnpm test:e2e` | Browser and accessibility tests (Playwright). Run `pnpm build` first; the first time, also run `pnpm exec playwright install chromium` |
 | `pnpm cf-typegen` | Generate types for Cloudflare bindings (when you add KV, R2, etc.) |
 
 ## Troubleshooting `/status`
@@ -177,6 +179,8 @@ The Worker name in the dashboard must match `"name": "patchmade"` in `wrangler.j
 
 ## Notes
 
+- `pnpm-workspace.yaml` sets `nodeLinker: hoisted`, because the Cloudflare build fails on Windows with pnpm's default layout.
+- GitHub runs lint, types, tests and build on every push to `main` and every pull request (`.github/workflows/ci.yml`).
 - `pnpm-workspace.yaml` allows install scripts for `esbuild`, `workerd`, and `sharp`. pnpm blocks them by default, and wrangler/OpenNext need them.
 - TypeScript is pinned to 5.x because Next.js 15 and typescript-eslint don't support TypeScript 6.1+ / 7 yet.
 - `next.config.ts` calls `initOpenNextCloudflareForDev()` so `pnpm dev` can use Cloudflare bindings later.

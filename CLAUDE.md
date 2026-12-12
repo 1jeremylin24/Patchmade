@@ -31,19 +31,23 @@ Do these in order and report what happened:
 | Command | Notes |
 | --- | --- |
 | `pnpm dev` | Local dev at :3000 |
-| `pnpm build` / `pnpm lint` / `pnpm typecheck` | Run all three before saying work is done |
+| `pnpm lint` / `pnpm typecheck` / `pnpm test` / `pnpm build` / `pnpm test:e2e` | Run all five, in this order, before saying work is done |
 | `pnpm preview` | Builds the Worker and runs it locally in workerd (:8787) |
 | `pnpm run deploy` | Deploys to Cloudflare / patchmade.app. **Must include `run`**: plain `pnpm deploy` is pnpm's own built-in command and does something else |
 
 ## Rules from the user
 
-- **Ask before adding any dependency** beyond the existing stack (Next.js 15, React 19, TypeScript strict, Tailwind 4, @supabase/supabase-js, @supabase/ssr, @opennextjs/cloudflare, wrangler, ESLint).
+- **Ask before adding any dependency** beyond the existing stack (Next.js 15, React 19, TypeScript strict, Tailwind 4, @supabase/supabase-js, @supabase/ssr, @opennextjs/cloudflare, wrangler, ESLint, Vitest, Playwright, @axe-core/playwright). Already approved for later phases: zod, papaparse.
 - **Do not commit or push until the user says so.** Remote: `origin` → github.com/1jeremylin24/patchmade, branch `main`.
 - **Never hardcode or commit Supabase keys.** Keys come only from env vars. `.env*` is git-ignored, except `.env.example`.
 - Deploying to production (`pnpm run deploy`) is outward-facing. Confirm with the user first unless they asked for it.
 
 ## Gotchas we already hit
 
+- **`nodeLinker: hoisted` in `pnpm-workspace.yaml` must stay.** Without it the Cloudflare build fails on Windows (`EPERM ... symlink`).
+- **The home page must stay truthful.** Only describe a feature as working once it works on the live site.
+- **Private notes live in `research/`**, which is git-ignored because this repo is public. The build plan is in `research/plan/`.
+- **To test `www` forwarding locally**, run `pnpm preview --host www.patchmade.app`. A `Host` header sent to the preview server is replaced.
 - **`NEXT_PUBLIC_*` env vars are baked in at build time.** They must exist where the build runs (`.env.local` locally, or *build* variables in Cloudflare Workers Builds). Cloudflare runtime variables alone won't work.
 - **Don't add `export const runtime = "edge"`.** OpenNext doesn't support it. Pages run on the Node.js runtime inside the Worker (`nodejs_compat`).
 - `/status` must stay `export const dynamic = "force-dynamic"`, or it gets prerendered at build time and stops testing the live connection.

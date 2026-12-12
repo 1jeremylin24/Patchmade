@@ -1,5 +1,9 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { DashboardNav } from "@/components/dashboard-nav";
+
+// Applies to every dashboard page: keep them out of search results.
+export const metadata: Metadata = { robots: { index: false } };
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (

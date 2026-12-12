@@ -4,3 +4,7 @@ allowBuilds:
   esbuild: true
   workerd: true
   sharp: true
+
+# Flat node_modules: the Cloudflare build fails on Windows with pnpm's default layout,
+# because Windows blocks the symlinks it needs.
+nodeLinker: hoisted
