@@ -11,6 +11,8 @@ async function saveStarter(page: Page, starter: string, subject?: string): Promi
 async function startWithTemplate(page: Page): Promise<void> {
   await page.goto("/demo");
   await page.getByRole("button", { name: "Start the demo" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Send your first campaign" })).toBeVisible();
+  await page.getByRole("link", { name: "Contacts", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Contacts" })).toBeVisible();
   await saveStarter(page, "newsletter");
 }
@@ -53,6 +55,12 @@ test("check, send, undo, send again, and read the report", async ({ page }) => {
   await skipAhead(page);
   await expect(page.getByText("7 of 7 people handled")).toBeVisible({ timeout: 15_000 }); // updates by itself
   await expect(page.getByRole("button", { name: /Undo|Stop/ })).toHaveCount(0);
+  await expectAccessible(page);
+
+  // The start page works out for itself what's been done: everything except importing a list.
+  await page.getByRole("link", { name: "Start", exact: true }).click();
+  await expect(page.getByText("4 of 5 done")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Keep going" })).toBeVisible();
   await expectAccessible(page);
 
   await check(page);
@@ -130,7 +138,7 @@ test("unsubscribing from a campaign blocks the next one", async ({ page, browser
   await skipAhead(page);
   await expect(page.getByText("7 of 7 people handled")).toBeVisible({ timeout: 15_000 });
   const link = (email: string) =>
-    page.getByRole("link", { name: `Open their unsubscribe page: ${email}` }).getAttribute("href");
+    page.getByRole("link", { name: `Unsubscribe page: ${email}` }).getAttribute("href");
   const [ben, amara] = [await link("ben.hartley@example.com"), await link("amara.okafor@example.com")];
 
   // Someone else entirely: no login, no cookies.
@@ -159,4 +167,37 @@ test("unsubscribing from a campaign blocks the next one", async ({ page, browser
 
   await check(page);
   await expect(page.getByRole("heading", { name: "This goes to 4 people" })).toBeVisible();
+});
+
+test("someone showing the demo can skip the wait", async ({ page }) => {
+  await startWithTemplate(page);
+  await check(page);
+  await page.getByRole("button", { name: "Send to 7 people" }).click();
+  await page.getByRole("button", { name: "Skip the wait" }).click();
+  await expect(page.getByText("7 of 7 people handled")).toBeVisible();
+});
+
+test("the approved email can be read again during the wait, as someone on the list gets it", async ({ page }) => {
+  await startWithTemplate(page);
+  await saveStarter(page, "reminder", "{{first_name|Friend}}, a reminder");
+  await check(page, "Short reminder");
+  await page.getByRole("button", { name: "Send to 7 people" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Friend, a reminder" })).toBeVisible();
+  const email = page.getByRole("region", { name: "Read it once more" });
+  await expect(email.getByText("Amara, a reminder")).toBeVisible();
+  await expect(page.frameLocator('iframe[title="The email in this campaign"]').getByText("Hi Amara,")).toBeVisible();
+  await expectAccessible(page);
+});
+
+test("Undo still works when the email preview can't be loaded", async ({ page }) => {
+  await startWithTemplate(page);
+  await check(page);
+  await page.getByRole("button", { name: "Send to 7 people" }).click();
+  await expect(page.getByRole("region", { name: "Read it once more" })).toBeVisible();
+  await page.request.post("http://localhost:54321/test/break-preview", { data: { id: campaignId(page) } });
+  await page.reload();
+  await expect(page.getByRole("timer")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Read it once more" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Undo: don't send this" }).click();
+  await expect(page.getByRole("heading", { name: "Taken back" })).toBeVisible();
 });

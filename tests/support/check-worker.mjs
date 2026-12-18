@@ -55,6 +55,7 @@ try {
   await page.goto(`${URL}/demo`);
   await page.waitForFunction(() => document.querySelector("[name=cf-turnstile-response]")?.value);
   await page.getByRole("button", { name: "Start the demo" }).click();
+  await page.getByRole("link", { name: "Contacts", exact: true }).click();
   await page.getByText("8 contacts").waitFor().catch((error) => {
     throw new Error(`${error.message}\n${errors.join("\n")}`);
   });
@@ -65,6 +66,15 @@ try {
   await page.getByLabel("How did these people agree").selectOption("member");
   await page.getByRole("button", { name: "Import 4 contacts" }).click();
   await page.getByRole("heading", { name: "Import finished" }).waitFor();
+  await page.goto(`${URL}/dashboard/templates/new?starter=newsletter`);
+  await page.getByRole("button", { name: "Save template" }).click();
+  await page.getByRole("link", { name: "Check and send it" }).click();
+  await page.getByLabel("Send to").selectOption({ label: "Garden members" });
+  await page.getByRole("button", { name: "Check before sending" }).click();
+  await page.getByRole("button", { name: /^Send to/ }).click();
+  await page.frameLocator('iframe[title="The email in this campaign"]').getByText("Hi Amara,").waitFor();
+  await page.getByRole("button", { name: "Skip the wait" }).click();
+  await page.getByText("people handled").waitFor();
   const exported = await page.request.get(`${URL}/dashboard/contacts/export`);
   if ((await exported.text()).trim().split("\r\n").length !== 12) throw new Error("The export is incomplete");
   const visitor = await fetch(`${URL}/dashboard/contacts`, { redirect: "manual" });

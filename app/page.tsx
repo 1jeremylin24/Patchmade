@@ -6,8 +6,10 @@ import { Logo } from "@/components/logo";
 import { SiteFooter } from "@/components/site-footer";
 import { guessColumns, parseCsv, reviewRows } from "@/lib/contact-import";
 import { MESSY_CONTACTS } from "@/lib/sample-contacts";
-import { DEMO_OPEN, REPO_URL } from "@/lib/site";
+import { DEMO_OPEN } from "@/lib/site";
+import { TryAnAddress } from "./home/try-an-address";
 import { TryTheCheck } from "./home/try-the-check";
+import { TryUndo } from "./home/try-undo";
 
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
@@ -48,6 +50,15 @@ const questions = [
   ],
 ] as const;
 
+// The follow-up emails nobody wants to write.
+const apologies = [
+  "Sorry, wrong date",
+  "Here's the actual link",
+  "Please ignore my last email",
+  "Correction to the correction",
+  "Why you got that three times",
+] as const;
+
 // The real import code reading the real sample file, not a drawing of it.
 function explainSample(): { row: number; name: string; email: string; verdict: string; ok: boolean }[] {
   const csv = parseCsv(MESSY_CONTACTS);
@@ -66,35 +77,41 @@ function explainSample(): { row: number; name: string; email: string; verdict: s
 
 export default function HomePage() {
   const main = DEMO_OPEN ? { href: "/demo", label: "Try the demo" } : { href: "#try", label: "Fix this email" };
+  const title = "font-display text-[min(2.25rem,12.5vw)] leading-[1.05] font-bold tracking-tight sm:text-6xl";
 
   return (
     <>
-      <header className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-8 gap-y-2 px-4 py-4 sm:px-8">
-        <Logo />
-        <nav aria-label="Site" className="flex items-center gap-x-6 text-base font-semibold">
-          <a href="#ready" className="py-2 hover:underline">
-            What&apos;s ready
-          </a>
-          <a href="#questions" className="py-2 hover:underline">
-            Questions
-          </a>
-          <a href={REPO_URL} className="hidden py-2 hover:underline sm:block">
-            Code on GitHub
-          </a>
-        </nav>
+      <header className="sticky top-0 z-20 border-b border-line bg-white">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 sm:px-8">
+          <Logo />
+          <nav aria-label="Site" className="flex items-center gap-x-7 whitespace-nowrap text-base font-semibold">
+            <a href="#list" className="hidden py-2 hover:underline md:block">
+              Check a list
+            </a>
+            <a href="#undo" className="hidden py-2 hover:underline md:block">
+              Undo a send
+            </a>
+            <a href="#questions" className="hidden py-2 hover:underline sm:block">
+              Questions
+            </a>
+            <Link href={main.href} className={buttonStyles.primary}>
+              {main.label}
+            </Link>
+          </nav>
+        </div>
       </header>
 
       <main id="main">
-        <section className="bg-accent text-white">
-          <div className="mx-auto max-w-7xl px-4 pt-10 pb-12 sm:px-8 sm:pt-14 lg:pb-16">
-            <div className="grid items-end gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-              <h1 className="font-display text-[clamp(2.75rem,7.2vw,6rem)] leading-[0.95] font-bold tracking-[-0.035em]">
+        <section className="bg-accent">
+          <div className="mx-auto max-w-7xl px-4 pt-10 pb-14 sm:px-8 sm:pt-14 lg:pb-20">
+            <div className="grid grid-cols-1 items-end gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+              <h1 className="font-display text-[clamp(min(2.75rem,21vw),7.2vw,6rem)] leading-[0.95] font-bold tracking-[-0.035em]">
                 Email your club without the mistakes
               </h1>
               <div>
                 <p className="text-lg leading-relaxed sm:text-xl">
-                  Patchmade checks your list and your message before anything goes out, then gives you five minutes to
-                  change your mind.
+                  There are three mistakes in the email below. Patchmade found them before anyone else could. Fix them,
+                  and click a name to see what that person gets.
                 </p>
                 <p className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
                   <Link href={main.href} className={buttonStyles.onAccent}>
@@ -105,91 +122,109 @@ export default function HomePage() {
               </div>
             </div>
             <div className="mt-9 sm:mt-12">
-              <TryTheCheck />
+              <TryTheCheck
+                next={
+                  DEMO_OPEN && (
+                    <Link href="/demo" className={buttonStyles.primary}>
+                      Now try a whole list
+                    </Link>
+                  )
+                }
+              />
             </div>
           </div>
         </section>
 
-        <section aria-labelledby="list" className="mx-auto max-w-7xl px-4 py-20 sm:px-8 lg:py-28">
-          <div className="max-w-3xl">
-            <h2 id="list" className="font-display text-4xl leading-tight font-bold tracking-tight sm:text-5xl">
-              Your spreadsheet, explained row by row
-            </h2>
-            <p className="mt-4 text-lg leading-relaxed text-muted">
-              Contact lists are messy. Patchmade tells you what&apos;s wrong with each row in plain words, suggests a fix,
-              and never changes an address without asking.
-            </p>
-          </div>
-          <div className="mt-10 overflow-hidden rounded-xl border border-line">
-            <table className="w-full text-left">
-              <caption className="sr-only">A sample contact list with an explanation beside each row</caption>
-              <thead className="bg-wash text-sm max-lg:sr-only">
-                <tr>
-                  <th scope="col" className="w-16 py-3 pl-5 font-semibold">Row</th>
-                  <th scope="col" className="w-32 py-3 pr-4 font-semibold">Name</th>
-                  <th scope="col" className="py-3 pr-4 font-semibold">Email in the file</th>
-                  <th scope="col" className="w-[46%] py-3 pr-5 font-semibold">What Patchmade tells you</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                {explainSample().map(({ row, name, email, verdict, ok }) => (
-                  <tr key={row} className="max-lg:grid max-lg:grid-cols-[2.5rem_1fr] max-lg:px-4 max-lg:py-4">
-                    <td className="py-3.5 pl-5 text-muted tabular-nums max-lg:row-span-3 max-lg:p-0">{row}</td>
-                    <th scope="row" className="py-3.5 pr-4 font-semibold max-lg:p-0">{name}</th>
-                    <td className="py-3.5 pr-4 break-all max-lg:p-0">{email || <span className="text-muted">(blank)</span>}</td>
-                    <td className="py-3.5 pr-5 max-lg:px-0 max-lg:pt-2 max-lg:pb-0">
-                      {ok ? (
-                        <span className="flex items-center gap-2 text-ok">
-                          <Icon name="check" /> {verdict}
-                        </span>
-                      ) : (
-                        <span className="marked break-words">{verdict}</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        <section aria-labelledby="sorry-title" className="mx-auto max-w-7xl px-4 py-20 sm:px-8 lg:py-32">
+          <h2 id="sorry-title" className="max-w-2xl text-xl leading-relaxed sm:text-2xl">
+            Nobody remembers the email that went out right. Here are five you won&apos;t have to write:
+          </h2>
+          <ul className="mt-8 font-display text-[clamp(2.1rem,7.4vw,6rem)] leading-[1.14] font-bold tracking-[-0.03em]">
+            {apologies.map((apology) => (
+              <li key={apology}>
+                <span className="struck struck-on-scroll box-decoration-slice">{apology}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section id="list" aria-labelledby="list-title" className="scroll-mt-16 bg-wash">
+          <div className="mx-auto max-w-7xl px-4 py-20 sm:px-8 lg:py-28">
+            <div className="grid grid-cols-1 items-center gap-x-16 gap-y-10 lg:grid-cols-2">
+              <div>
+                <h2 id="list-title" className={title}>
+                  It reads your list like a careful friend
+                </h2>
+                <p className="mt-5 max-w-xl text-lg leading-relaxed text-muted">
+                  Contact lists are messy. Patchmade tells you what&apos;s wrong in plain words and suggests a fix. It
+                  never changes an address without asking, because a wrong guess would email a stranger.
+                </p>
+              </div>
+              <div className="rounded-xl bg-white">
+                <TryAnAddress />
+              </div>
+            </div>
+
+            <h3 className="mt-16 text-2xl font-bold sm:mt-20">The same check on a whole spreadsheet</h3>
+            <div className="relative mt-5 overflow-hidden rounded-xl border border-line bg-white">
+                <table className="w-full text-left">
+                  <caption className="sr-only">A sample contact list with an explanation beside each row</caption>
+                  <thead className="bg-wash text-sm max-lg:sr-only">
+                    <tr>
+                      <th scope="col" className="w-16 py-3 pl-5 font-semibold">Row</th>
+                      <th scope="col" className="w-32 py-3 pr-4 font-semibold">Name</th>
+                      <th scope="col" className="py-3 pr-4 font-semibold">Email in the file</th>
+                      <th scope="col" className="w-[46%] py-3 pr-5 font-semibold">What Patchmade tells you</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-line">
+                    {explainSample().map(({ row, name, email, verdict, ok }) => (
+                      <tr key={row} className="max-lg:grid max-lg:grid-cols-[2.5rem_minmax(0,1fr)] max-lg:px-4 max-lg:py-4">
+                        <td className="py-3.5 pl-5 text-muted tabular-nums max-lg:row-span-3 max-lg:p-0">{row}</td>
+                        <th scope="row" className="py-3.5 pr-4 font-semibold max-lg:p-0">{name}</th>
+                        <td className="py-3.5 pr-4 break-all max-lg:p-0">{email || <span className="text-muted">(blank)</span>}</td>
+                        <td className="py-3.5 pr-5 max-lg:px-0 max-lg:pt-2 max-lg:pb-0">
+                          {ok ? (
+                            <span className="flex items-center gap-2 text-ok">
+                              <Icon name="check" /> {verdict}
+                            </span>
+                          ) : (
+                            <span className="marked marked-on-scroll wrap-anywhere">{verdict}</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+            </div>
           </div>
         </section>
 
-        <section aria-labelledby="undo" className="bg-ink text-white">
-          <div className="mx-auto grid max-w-7xl items-center gap-x-16 gap-y-10 px-4 py-20 sm:px-8 lg:grid-cols-2 lg:py-28">
+        <section id="undo" aria-labelledby="undo-title" className="scroll-mt-16 bg-ink text-white">
+          <div className="mx-auto grid grid-cols-1 max-w-7xl items-center gap-x-16 gap-y-10 px-4 py-20 sm:px-8 lg:grid-cols-2 lg:py-28">
             <div>
-              <h2 id="undo" className="font-display text-4xl leading-tight font-bold tracking-tight sm:text-5xl">
+              <h2 id="undo-title" className={title}>
                 Five minutes to take it back
               </h2>
-              <p className="mt-4 max-w-xl text-lg leading-relaxed text-white/85">
+              <p className="mt-5 max-w-xl text-lg leading-relaxed text-white/85">
                 You notice the wrong date a second after you press Send. So Patchmade waits. Undo it and nobody gets
                 anything. If it has already started, you can stop the rest.
               </p>
             </div>
-            <div className="rounded-xl bg-white p-6 text-ink sm:p-8">
-              <p className="text-muted">Spring planting day, to Garden members</p>
-              <p className="mt-2 font-display text-[clamp(3.5rem,9vw,6rem)] leading-none font-bold tracking-tight tabular-nums">
-                4:32
-              </p>
-              <p className="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-5">
-                <span className="text-lg">until it goes to 7 people</span>
-                {/* Part of the picture, so it isn't a real control. */}
-                <span className="inline-flex items-center gap-2 rounded-md bg-accent px-4 py-2.5 font-bold text-white">
-                  <Icon name="undo" /> Undo
-                </span>
-              </p>
-            </div>
+            <TryUndo />
           </div>
         </section>
 
-        <section id="ready" aria-labelledby="ready-title" className="mx-auto max-w-7xl scroll-mt-6 px-4 py-20 sm:px-8 lg:py-28">
-          <h2 id="ready-title" className="font-display text-4xl leading-tight font-bold tracking-tight sm:text-5xl">
+        <section id="ready" aria-labelledby="ready-title" className="mx-auto max-w-7xl scroll-mt-16 px-4 py-20 sm:px-8 lg:py-28">
+          <h2 id="ready-title" className={title}>
             What&apos;s ready, and what isn&apos;t
           </h2>
           <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted">
             {DEMO_OPEN
-              ? "Everything on the left works in the demo, with made-up contacts."
-              : "Everything on the left is built, and we're testing it now. The demo will open here when it passes."}
+              ? "You can try the first five in the demo today, with made-up contacts. The rest is still a plan."
+              : "The first five are built, and we're testing them now. The demo will open here when they pass."}
           </p>
-          <div className="mt-10 grid gap-x-16 gap-y-12 lg:grid-cols-2">
+          <div className="mt-10 grid grid-cols-1 gap-x-16 gap-y-12 lg:grid-cols-2">
             {(
               [
                 [DEMO_OPEN ? "Works in the demo" : "Built and being tested", built, "check", "text-ok"],
@@ -214,19 +249,42 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section id="questions" aria-labelledby="questions-title" className="scroll-mt-6 bg-wash">
-          <div className="mx-auto grid max-w-7xl gap-x-16 gap-y-8 px-4 py-20 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:py-28">
-            <h2 id="questions-title" className="font-display text-4xl leading-tight font-bold tracking-tight sm:text-5xl">
-              Questions
+        <section id="questions" aria-labelledby="questions-title" className="scroll-mt-16 bg-wash">
+          <div className="mx-auto grid grid-cols-1 max-w-7xl gap-x-16 gap-y-8 px-4 py-20 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:py-28">
+            <h2 id="questions-title" className={title}>
+              Fair questions
             </h2>
-            <dl className="divide-y divide-line border-y border-line">
-              {questions.map(([question, answer]) => (
-                <div key={question} className="py-6">
-                  <dt className="text-xl font-bold">{question}</dt>
-                  <dd className="mt-2 max-w-[65ch] leading-relaxed text-muted">{answer}</dd>
-                </div>
+            <div className="faq divide-y divide-line border-y border-line">
+              {questions.map(([question, answer], i) => (
+                // The first one is open, because it's the one thing nobody should miss.
+                <details key={question} open={i === 0} className="group">
+                  <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-4 py-5 text-xl font-bold hover:underline">
+                    {question}
+                    <Icon name="plus" className="size-6 transition-transform duration-200 group-open:rotate-45" />
+                  </summary>
+                  <p className="max-w-[65ch] pb-6 leading-relaxed text-muted">{answer}</p>
+                </details>
               ))}
-            </dl>
+            </div>
+          </div>
+        </section>
+
+        <section aria-labelledby="start-title" className="bg-accent">
+          <div className="mx-auto max-w-7xl px-4 py-20 sm:px-8 lg:py-28">
+            <h2 id="start-title" className="max-w-4xl font-display text-[clamp(2.5rem,6.6vw,5.5rem)] leading-[0.98] font-bold tracking-[-0.035em]">
+              {DEMO_OPEN ? "Make your next mistake here" : "The demo opens here soon"}
+            </h2>
+            <p className="mt-6 max-w-xl text-lg leading-relaxed sm:text-xl">
+              {DEMO_OPEN
+                ? "You get a made-up garden club with made-up contacts. Import a messy list, write to everyone, send it, then take it back. No email goes out."
+                : "Until then, you can fix the example email at the top of this page."}
+            </p>
+            <p className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+              <Link href={main.href} className={buttonStyles.onAccent}>
+                {main.label}
+              </Link>
+              {DEMO_OPEN && <span>No account, no email address, no card. Deleted after 24 hours.</span>}
+            </p>
           </div>
         </section>
       </main>

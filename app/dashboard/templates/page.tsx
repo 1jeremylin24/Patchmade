@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { buttonStyles } from "@/components/button";
+import { Icon } from "@/components/icons";
+import { MiniEmail } from "@/components/mini-email";
 import { PageHeader } from "@/components/page-header";
-import { STARTERS } from "@/lib/email";
+import { plainSubject, STARTERS } from "@/lib/email";
 import { getTemplates } from "@/lib/templates";
 import { requireWorkspace } from "@/lib/workspace";
 import { DeleteTemplate } from "./delete-template";
 
 export const metadata: Metadata = { title: "Templates" };
+
+const BLANK = { name: "Blank", blocks: [] };
 
 export default async function TemplatesPage() {
   const { supabase, workspace } = await requireWorkspace();
@@ -29,11 +32,11 @@ export default async function TemplatesPage() {
               <div className="min-w-0 flex-1 basis-64">
                 <Link
                   href={`/dashboard/templates/${template.id}`}
-                  className="inline-block py-1 text-lg font-bold break-words underline decoration-ink/30 hover:decoration-ink"
+                  className="inline-block py-1 text-lg font-bold wrap-anywhere underline decoration-ink/30 hover:decoration-ink"
                 >
                   {template.name}
                 </Link>
-                <p className="text-sm break-words text-muted">{template.subject || "No subject yet"}</p>
+                <p className="text-sm break-words text-muted">{plainSubject(template.subject) || "No subject yet"}</p>
               </div>
               {canEdit && <DeleteTemplate id={template.id} name={template.name} />}
             </li>
@@ -46,19 +49,21 @@ export default async function TemplatesPage() {
           <h2 id="start" className="text-2xl font-bold">
             Start a new template
           </h2>
-          <ul className="mt-4 flex flex-wrap gap-3">
-            {Object.entries(STARTERS).map(([key, starter]) => (
+          <ul className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {[...Object.entries(STARTERS), ["", BLANK] as const].map(([key, starter]) => (
               <li key={key}>
-                <Link href={`/dashboard/templates/new?starter=${key}`} className={buttonStyles.secondary}>
-                  {starter.name}
+                <Link
+                  href={`/dashboard/templates/new${key && `?starter=${key}`}`}
+                  className="group block rounded-xl border border-ink/25 transition-[border-color,translate] duration-200 hover:border-ink hover:-translate-y-1 active:translate-y-0"
+                >
+                  <MiniEmail blocks={starter.blocks} />
+                  <span className="flex items-center justify-between gap-3 border-t border-line px-4 py-3.5 font-bold">
+                    {starter.name}
+                    <Icon name="arrow" className="size-5 transition-transform duration-200 group-hover:translate-x-1" />
+                  </span>
                 </Link>
               </li>
             ))}
-            <li>
-              <Link href="/dashboard/templates/new" className={buttonStyles.secondary}>
-                Blank
-              </Link>
-            </li>
           </ul>
         </section>
       )}

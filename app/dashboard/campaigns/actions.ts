@@ -69,6 +69,18 @@ export async function stopCampaign(id: string): Promise<Result<null>> {
   return { ok: true, data: null };
 }
 
+/** Demo only: sends now instead of after the wait. The database refuses it anywhere else. */
+export async function skipWait(id: string): Promise<Result<null>> {
+  if (!z.uuid().safeParse(id).success) return { ok: false, error: TRY_AGAIN };
+  const { supabase } = await requireWorkspace();
+  const { data, error } = await supabase.rpc("skip_wait", { p_campaign: id });
+  // Also where we end up if 0007_skip_wait.sql hasn't been run yet. The campaign still sends on time.
+  if (error) return { ok: false, error: "We couldn't skip the wait. It will still send by itself." };
+  revalidatePath("/dashboard/campaigns", "layout");
+  if (data !== true) return { ok: false, error: "This campaign isn't waiting any more." };
+  return { ok: true, data: null };
+}
+
 const pretendInput = z.object({ campaign: z.uuid(), email: z.string().max(254), result: z.enum(["bounced", "complained"]) });
 
 /** Demo only: shows what a bounce or a spam complaint does. The database refuses it anywhere else. */

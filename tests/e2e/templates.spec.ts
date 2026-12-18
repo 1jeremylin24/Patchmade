@@ -5,6 +5,8 @@ import { expectAccessible } from "../support/accessible";
 async function openStarter(page: Page, name: string): Promise<void> {
   await page.goto("/demo");
   await page.getByRole("button", { name: "Start the demo" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Send your first campaign" })).toBeVisible();
+  await page.getByRole("link", { name: "Contacts", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Contacts" })).toBeVisible();
   await page.getByRole("link", { name: "Templates" }).click();
   await expect(page.getByText("No templates yet")).toBeVisible();
@@ -18,10 +20,10 @@ test("write, preview, save, reopen and delete a template", async ({ page }) => {
   await openStarter(page, "Newsletter");
   await expectAccessible(page);
   await expect(preview(page).getByText("Hi Ben,")).toBeVisible();
-  await page.getByLabel("Reader").selectOption("nameless");
+  await page.getByRole("radio", { name: "No name" }).check();
   await expect(preview(page).getByText("Hi there,")).toBeVisible();
   await expect(preview(page).getByRole("link", { name: "Unsubscribe" })).toBeVisible();
-  await page.getByLabel("Show as").selectOption("text");
+  await page.getByRole("radio", { name: "Plain text" }).check();
   await expect(page.getByLabel("Plain text version")).toContainText("100 Example Street");
 
   await page.getByLabel("Template name").fill("My news");
@@ -104,3 +106,38 @@ for (const [key, starter] of Object.entries(STARTERS)) {
     await expectAccessible(page);
   });
 }
+
+test("very long words never push the lists sideways", async ({ page }) => {
+  await openStarter(page, "Newsletter");
+  await page.getByLabel("Template name").fill("w".repeat(100));
+  await page.getByLabel("Subject", { exact: true }).fill("x".repeat(200));
+  await page.getByRole("button", { name: "Save template" }).click();
+  await expect(page).toHaveURL(/templates\/[0-9a-f-]{36}$/);
+  await page.getByRole("link", { name: "Templates", exact: true }).click();
+  await expect(page.getByRole("list", { name: "Templates" })).toBeVisible();
+  await expectAccessible(page);
+});
+
+test("a first name can be added without knowing the code for it", async ({ page }) => {
+  await openStarter(page, "Newsletter");
+  const subject = page.getByLabel("Subject", { exact: true });
+  await subject.fill("Hello , how are you?");
+  await subject.evaluate((input: HTMLInputElement) => input.setSelectionRange(6, 6));
+  await page.getByRole("button", { name: "Add first name to the subject" }).click();
+  await expect(subject).toHaveValue("Hello {{first_name|there}}, how are you?");
+  await expect(subject).toBeFocused();
+  await page.keyboard.type("!"); // the cursor is just after the name
+  await expect(subject).toHaveValue("Hello {{first_name|there}}!, how are you?");
+  await expect(page.getByText("Hello Ben!, how are you?")).toBeVisible();
+});
+
+test("a saved template leads straight to checking who gets it", async ({ page }) => {
+  await openStarter(page, "Newsletter");
+  await expect(page.getByRole("link", { name: "Check and send it" })).toHaveCount(0); // not until it's saved
+  await page.getByRole("button", { name: "Save template" }).click();
+  await page.getByRole("link", { name: "Check and send it" }).click();
+  await expect(page.getByLabel("Template")).toHaveValue(/^[0-9a-f-]{36}$/);
+  await expect(page.getByLabel("Send to")).toHaveValue(/^[0-9a-f-]{36}$/); // the only list there is
+  await page.getByRole("button", { name: "Check before sending" }).click();
+  await expect(page.getByRole("heading", { name: "This goes to 7 people" })).toBeVisible();
+});

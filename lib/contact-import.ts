@@ -1,4 +1,5 @@
 import Papa from "papaparse";
+import { isEmail, isTestAddress, suggestAddress } from "@/lib/email-address";
 
 // Reads a CSV and explains every row it can't use. Runs in the browser, so rows that are refused
 // never leave the visitor's computer. The database checks everything again when the rest is saved.
@@ -85,44 +86,6 @@ export function guessColumns({ headers, rows }: ParsedCsv): Columns {
   return { email, firstName, lastName: find("lastname", "last", "surname", "familyname", "lname") };
 }
 
-const EMAIL =
-  /^[^\s@"(),:;<>[\]\\]+@(?:[\p{L}\p{N}](?:[\p{L}\p{N}-]*[\p{L}\p{N}])?\.)+\p{L}[\p{L}\p{N}-]*[\p{L}\p{N}]$/u;
-
-function isEmail(value: string): boolean {
-  const name = value.split("@")[0] ?? "";
-  return EMAIL.test(value) && value.length <= 254 && !name.startsWith(".") && !name.endsWith(".") && !name.includes("..");
-}
-
-const MISTYPED_DOMAINS: Record<string, string> = {
-  "gmial.com": "gmail.com", "gmai.com": "gmail.com", "gmal.com": "gmail.com", "gnail.com": "gmail.com",
-  "gamil.com": "gmail.com", "gmail.co": "gmail.com", "hotmial.com": "hotmail.com", "hotmal.com": "hotmail.com",
-  "yaho.com": "yahoo.com", "yahooo.com": "yahoo.com", "outlok.com": "outlook.com", "outloo.com": "outlook.com",
-  "iclod.com": "icloud.com", "icloud.co": "icloud.com", "exmaple.com": "example.com", "examlpe.com": "example.com",
-};
-// None of these endings exist, so they can only be slips.
-const MISTYPED_ENDINGS: Record<string, string> = {
-  con: "com", comm: "com", cmo: "com", ocm: "com", ogr: "org", orgg: "org", nte: "net", nett: "net",
-};
-
-function suggestDomain(email: string): string | undefined {
-  const [name, domain = ""] = email.split("@");
-  if (MISTYPED_DOMAINS[domain]) return `${name}@${MISTYPED_DOMAINS[domain]}`;
-  const dot = domain.lastIndexOf(".");
-  const ending = MISTYPED_ENDINGS[domain.slice(dot + 1)];
-  return ending ? `${name}@${domain.slice(0, dot + 1)}${ending}` : undefined;
-}
-
-/** Tries small repairs on something that isn't an address: "Ben <ben@x.com>", "ben@x,com", "ben @x.com". */
-function suggestRepair(value: string): string | undefined {
-  const inBrackets = value.match(/<([^<>]+)>/)?.[1] ?? value;
-  const repaired = inBrackets.replace(/^mailto:/, "").replace(/\s+/g, "").replace(/,/g, ".").replace(/[.;]+$/, "");
-  if (!isEmail(repaired)) return undefined;
-  return suggestDomain(repaired) ?? repaired;
-}
-
-// Reserved for documentation, so they can never belong to a real person.
-const isTestAddress = (email: string): boolean => /@([a-z0-9-]+\.)*example\.(com|org|net)$/.test(email);
-
 /**
  * Sorts rows into ready and not ready. `fixes` holds corrections the person accepted, by row number.
  * Nothing is ever corrected without being asked, because a wrong guess would email a stranger.
@@ -150,7 +113,7 @@ export function reviewRows(
       continue;
     }
     const valid = isEmail(email);
-    const suggestion = valid ? suggestDomain(email) : suggestRepair(email);
+    const suggestion = suggestAddress(email);
     if (!valid && !suggestion) {
       report("invalid", `"${value}" is not a complete email address.`);
       continue;

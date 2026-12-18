@@ -4,7 +4,7 @@ import { ConfirmButton } from "@/components/confirm-button";
 import { pretendResult } from "../actions";
 
 export function ConfirmResult(props: { campaign: string; email: string; result: "bounced" | "complained" }) {
-  const label = props.result === "bounced" ? "Pretend it bounced" : "Pretend it was marked as spam";
+  const label = props.result === "bounced" ? "Pretend it bounced" : "Pretend it's spam";
   return (
     <ConfirmButton
       label={label}

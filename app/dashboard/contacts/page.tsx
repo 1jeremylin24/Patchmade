@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { Button, buttonStyles, fieldStyles } from "@/components/button";
+import { buttonStyles } from "@/components/button";
 import { PageHeader } from "@/components/page-header";
 import { CONSENT_SOURCES } from "@/lib/consent";
 import { getLists, PAGE_SIZE, searchContacts, type Contact } from "@/lib/contacts";
 import { requireWorkspace } from "@/lib/workspace";
 import { ContactActions } from "./contact-actions";
+import { ContactSearch } from "./contact-search";
 
 export const metadata: Metadata = { title: "Contacts" };
 
@@ -26,6 +27,12 @@ const BLOCKED: Record<NonNullable<Contact["blocked_reason"]>, string> = {
 };
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+/** "AO" for Amara Okafor. Spread keeps letters such as emoji and accents whole. */
+function initials({ first_name, last_name, email }: Contact): string {
+  const letters = [first_name, last_name].map((name) => [...name.trim()][0] ?? "").join("");
+  return letters || ([...email][0] ?? "");
+}
 
 export default async function ContactsPage({ searchParams }: Props) {
   const { q, list, page } = paramsSchema.parse(await searchParams);
@@ -67,31 +74,7 @@ export default async function ContactsPage({ searchParams }: Props) {
         </div>
       </div>
 
-      {/* The key makes the fields reset when someone follows the "Clear" link. */}
-      <form key={`${q}|${list}`} className="flex flex-wrap items-end gap-3 rounded-lg bg-wash p-4" role="search">
-        <div className="min-w-0 flex-1 basis-48">
-          <label htmlFor="q" className="font-semibold">
-            Search
-          </label>
-          <input id="q" name="q" type="search" defaultValue={q} maxLength={200} className={`${fieldStyles} mt-1`} />
-        </div>
-        <div className="min-w-0 flex-1 basis-48">
-          <label htmlFor="list" className="font-semibold">
-            List
-          </label>
-          <select id="list" name="list" defaultValue={list ?? ""} className={`${fieldStyles} mt-1`}>
-            <option value="">Everyone</option>
-            {lists.map((l) => (
-              <option key={l.id} value={l.id}>
-                {l.name} ({l.contacts})
-              </option>
-            ))}
-          </select>
-        </div>
-        <Button type="submit" kind="secondary">
-          Show
-        </Button>
-      </form>
+      <ContactSearch q={q} list={list ?? ""} lists={lists} />
 
       <div className="mt-6 flex flex-wrap gap-x-4 text-sm text-muted">
         <p role="status">
@@ -117,8 +100,17 @@ export default async function ContactsPage({ searchParams }: Props) {
       ) : (
         <ul aria-label="Contacts" className="mt-3 divide-y divide-line border-y border-line">
           {contacts.map((c) => (
-            <li key={c.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-3">
-              <div className="min-w-0 flex-1 basis-64">
+            <li key={c.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-3 transition-colors duration-150 hover:bg-wash/70">
+              <div className="flex min-w-0 flex-1 basis-64 items-center gap-4">
+                <span
+                  aria-hidden="true"
+                  className={`grid size-12 shrink-0 place-items-center rounded-full font-display text-lg font-bold uppercase ${
+                    c.blocked_reason ? "border-2 border-dashed border-ink/35 text-muted" : "bg-accent-soft text-ink"
+                  }`}
+                >
+                  {initials(c)}
+                </span>
+                <div className="min-w-0">
                 <p className="text-lg font-bold break-words">{`${c.first_name} ${c.last_name}`.trim() || c.email}</p>
                 {(c.first_name || c.last_name) && <p className="break-all">{c.email}</p>}
                 <p className="text-sm break-words text-muted">
@@ -130,6 +122,7 @@ export default async function ContactsPage({ searchParams }: Props) {
                     <span className="marked">Do not email: {BLOCKED[c.blocked_reason]}</span>
                   </p>
                 )}
+                </div>
               </div>
               {canEdit && <ContactActions id={c.id} email={c.email} blocked={c.blocked_reason !== null} />}
             </li>

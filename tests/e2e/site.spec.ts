@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-const pages = ["/", "/status", "/demo", "/login", "/no-such-page"];
+const pages = ["/", "/status", "/demo", "/login", "/privacy", "/terms", "/accessibility", "/no-such-page"];
 
 for (const path of pages) {
   test(`${path} is accessible, fits the screen and logs no errors`, async ({ page }) => {
@@ -67,7 +67,9 @@ test("only public pages are offered to search engines", async ({ page, request }
   }
 
   const sitemap = await (await request.get("/sitemap.xml")).text();
-  expect(sitemap.match(/<loc>.*?<\/loc>/g)).toEqual(["<loc>https://patchmade.app</loc>"]);
+  expect(sitemap.match(/<loc>.*?<\/loc>/g)).toEqual(
+    ["", "/privacy", "/terms", "/accessibility"].map((path) => `<loc>https://patchmade.app${path}</loc>`),
+  );
   expect(await (await request.get("/robots.txt")).text()).toContain("https://patchmade.app/sitemap.xml");
 });
 
@@ -91,4 +93,61 @@ test("pages send security headers", async ({ request }) => {
   expect(headers["content-security-policy"]).toContain("frame-ancestors 'none'");
   expect(headers["x-content-type-options"]).toBe("nosniff");
   expect(headers["x-powered-by"]).toBeUndefined();
+});
+
+test("clicking a name shows the email that person gets", async ({ page }) => {
+  await page.goto("/");
+  const tab = (name: string) => page.locator("#try").getByRole("button", { name: new RegExp(`^${name}`) });
+  await expect(tab("George")).toHaveAttribute("aria-pressed", "true");
+  await tab("Ben").click();
+  await expect(page.getByText("Hi Ben,")).toBeVisible();
+  await tab("Hana").click();
+  await expect(page.getByText("Hana gets nothing")).toBeVisible();
+  await page.getByRole("button", { name: "Add a fallback" }).click(); // fixing something shows the result
+  await expect(page.getByText("Hi there,")).toBeVisible();
+});
+
+test("the address check judges what visitors type and offers a fix", async ({ page }) => {
+  await page.goto("/");
+  const section = page.getByRole("region", { name: /careful friend/ });
+  const field = section.getByLabel(/Type any address/);
+  await section.getByRole("button", { name: "Change to kavya@example.com" }).click();
+  await expect(field).toHaveValue("kavya@example.com");
+  await expect(section.getByText("That looks complete").first()).toBeVisible();
+  await field.fill("sam@gmial.com");
+  await expect(section.getByRole("button", { name: "Change to sam@gmail.com" })).toBeVisible();
+  await field.fill("nobody");
+  await expect(section.getByText("That isn't a complete address").first()).toBeVisible();
+  await field.fill("");
+  await expect(section.getByText("Waiting for an address").first()).toBeVisible();
+  await field.fill(`${"a".repeat(245)}@b.com`);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test("the practice send can be undone, or left to go", async ({ page }) => {
+  await page.goto("/");
+  const section = page.getByRole("region", { name: "Five minutes to take it back" });
+  await section.getByRole("button", { name: "Send to 7 people" }).click();
+  await expect(section.getByRole("timer")).toHaveText(/^(5:00|4:5\d)$/);
+  await section.getByRole("button", { name: "Undo" }).click();
+  await expect(section.getByText("Taken back")).toBeVisible();
+  await section.getByRole("button", { name: "Send it again" }).click();
+  await section.getByRole("button", { name: "Skip the wait" }).click();
+  await expect(section.getByText("It's gone")).toBeVisible();
+  await expect(section.getByRole("button", { name: "Send it again" })).toBeFocused();
+});
+
+test("people can read the terms and privacy page before starting the demo", async ({ page }) => {
+  await page.goto("/demo");
+  const main = page.getByRole("main");
+  await expect(main.getByRole("link", { name: "Privacy page" })).toHaveAttribute("href", "/privacy");
+  await main.getByRole("link", { name: "Terms" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Terms" })).toBeVisible();
+});
+
+test("the file for security researchers hasn't expired", async ({ request }) => {
+  const text = await (await request.get("/.well-known/security.txt")).text();
+  const expires = text.match(/^Expires: (.+)$/m)?.[1] ?? "";
+  expect(new Date(expires).getTime()).toBeGreaterThan(Date.now());
 });

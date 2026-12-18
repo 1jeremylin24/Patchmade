@@ -1,6 +1,6 @@
 # Patchmade design
 
-A club flyer on a clean page: white, one strong orange, dark ink. The home page is loud. The app is quiet and looks like software people already know.
+A club flyer on a clean page: white, one bright orange, dark ink. The home page is loud and made to be played with. The app is laid out like software people already know, with the same orange at the moments that matter: what to do next, and before and after a send.
 
 Colors, fonts and easing are tokens in `app/globals.css`. Use the tokens, never raw values.
 
@@ -8,8 +8,10 @@ Colors, fonts and easing are tokens in `app/globals.css`. Use the tokens, never 
 
 | Token | Use |
 | --- | --- |
-| `accent` `#c2410c` | Brand orange: main button, current page in the menu, the home page band. White text on it is 5.2:1 |
-| `accent-ink` `#9a3412` | Links, and orange buttons on hover |
+| `accent` `#ff5c1c` | Brand orange: main button, current page in the menu, big panels. **Text on it is always ink** (5.6:1). White is only 3:1, so never use it |
+| `accent-deep` `#ee4f0e` | Orange buttons on hover |
+| `accent-soft` `#ffeadf` | Pale orange behind ink text: a chosen option, initials, the short version of a legal page |
+| `accent-ink` `#b83a00` | Links and small orange text on white |
 | `ink` / `muted` / `line` | Text, secondary text, dividers |
 | `paper` / `wash` | Page, and quiet panels such as the sidebar |
 | `mark` `#ffe066` | Highlighter. Means one thing: "look here". Never decoration. Use the `.marked` class |
@@ -25,13 +27,28 @@ One main (orange) button per screen. Everything else is `secondary`, or `quiet` 
 
 ## Logo
 
-A P with a check mark cut out of it, in `components/logo.tsx`. It takes the color of the text around it: orange on white, white on orange. Don't outline, tilt or add effects to it. `app/icon.svg`, `favicon.ico` and `apple-icon.png` use the same shape.
+A P with a check mark cut out of it, in `components/logo.tsx`. It takes the color of the text around it: orange on white or ink, ink on orange. Don't outline, tilt or add effects to it. `app/icon.svg`, `favicon.ico` and `apple-icon.png` use the same shape.
 
 ## Shape and motion
 
 - Corners: 6px on controls, 12px on panels. Dividers rather than boxes around everything. The one shadow is under the home page example.
-- Dashed lines are the flyer's tear-off tabs. They belong to the home page only.
-- Motion is short and only confirms an action, such as the highlighter wiping away when a mistake is fixed. It turns off for people who ask for reduced motion.
+- Dashed lines are the flyer's tear-off edge. Use them for that, and for "not included" (a skipped person, a drop area).
+- The "Good to go" stamp appears only when a real check has passed.
+- Phones: the app's tabs sit at the bottom. Keep 7rem of space under the page so nothing hides behind them.
+
+## Motion
+
+Every animation answers something the visitor did, or explains a change. All of it is CSS in `app/globals.css`.
+
+| Class | Use |
+| --- | --- |
+| `.marked` with `data-fixed` | The highlighter wipes away when a mistake is fixed |
+| `.mark-in` | The highlighter finds the mistakes, once, when the home page opens |
+| `.struck-on-scroll`, `.marked-on-scroll` | Drawn by scrolling, so they never run on their own |
+| `.stamp` | The stamp landing |
+| `.swap-in` | New content replacing old |
+
+Nothing loops. Nothing moves in menus, lists or anything used many times a day. Everything stops for people who ask for reduced motion, and the page must make sense without it.
 
 ## Rules
 

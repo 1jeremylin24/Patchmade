@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { checkTemplate, isSafeUrl, renderEmail, STARTERS } from "@/lib/email";
+import { checkTemplate, isSafeUrl, plainSubject, renderEmail, STARTERS } from "@/lib/email";
 import { templateSchema, type Block, type Template } from "@/lib/template-schema";
 
 const sender = { name: "Riverside Garden", postal_address: "100 Example Street" };
@@ -115,4 +115,9 @@ test("the email has the structure screen readers need", () => {
   expect(html.match(/<p /g)).toHaveLength(2);
   expect(html).toContain("Two<br>lines");
   expect(html.match(/<table(?! role="presentation")/g)).toBeNull();
+});
+
+test("titles and lists show a subject without the name code", () => {
+  expect(plainSubject("Hello {{first_name|there}},  it's\nspring")).toBe("Hello there, it's spring");
+  expect(plainSubject("Plain")).toBe("Plain");
 });

@@ -48,8 +48,6 @@ const nextConfig: NextConfig = {
         destination: "https://patchmade.app/:path*",
         permanent: true,
       },
-      // No dashboard overview yet: /dashboard opens on Contacts.
-      { source: "/dashboard", destination: "/dashboard/contacts", permanent: false },
     ];
   },
 };

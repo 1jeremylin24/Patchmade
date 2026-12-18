@@ -6,6 +6,8 @@ const csv = (text: string, name = "contacts.csv") => ({ name, mimeType: "text/cs
 async function startDemo(page: Page): Promise<void> {
   await page.goto("/demo");
   await page.getByRole("button", { name: "Start the demo" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Send your first campaign" })).toBeVisible();
+  await page.getByRole("link", { name: "Contacts", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Contacts" })).toBeVisible();
 }
 
@@ -152,6 +154,14 @@ test("search, pages and export work with many contacts", async ({ page }) => {
   await page.getByRole("searchbox", { name: "Search" }).fill("person01");
   await page.getByRole("button", { name: "Show" }).click();
   await expect(page.getByRole("main").getByRole("status")).toHaveText("10 contacts found");
+  // Typing is enough, and the field keeps both its text and the cursor.
+  await page.getByRole("searchbox", { name: "Search" }).fill("person011");
+  await expect(page.getByRole("main").getByRole("status")).toHaveText("1 contact found");
+  await expect(page.getByRole("searchbox", { name: "Search" })).toBeFocused();
+  await page.getByRole("link", { name: "Clear" }).click();
+  await expect(page.getByRole("searchbox", { name: "Search" })).toHaveValue("");
+  await page.getByLabel("List").selectOption({ label: "Many (120)" });
+  await expect(page.getByRole("main").getByRole("status")).toHaveText("120 contacts found");
   await page.goto("/dashboard/contacts?q=nobody&page=99&list=not-an-id");
   await expect(page.getByRole("heading", { name: "Nobody matches" })).toBeVisible();
 
@@ -170,6 +180,23 @@ test("imports and exports past Supabase's 1,000-row limit lose nobody", async ({
   await finishImport(page, "Large");
   const body = await (await page.request.get("/dashboard/contacts/export")).text();
   expect(body.trim().split("\r\n")).toHaveLength(1 + 8 + 1500);
+});
+
+test("the sample list can be tried with one click, or dropped in", async ({ page }) => {
+  await startDemo(page);
+  await page.goto("/dashboard/contacts/import");
+  await page.getByRole("button", { name: "Try the messy list" }).click();
+  await expect(page.getByRole("heading", { name: /Step 2 of 3/ })).toBeFocused();
+  await expect(page.getByText("messy-contacts.csv has 10 rows")).toBeVisible();
+
+  await page.getByRole("button", { name: "Choose another file" }).click();
+  const file = await page.evaluateHandle(() => {
+    const data = new DataTransfer();
+    data.items.add(new File(["email\ndropped@example.com"], "dropped.csv", { type: "text/csv" }));
+    return data;
+  });
+  await page.getByLabel("CSV file").dispatchEvent("drop", { dataTransfer: file });
+  await expect(page.getByText("dropped.csv has 1 row")).toBeVisible();
 });
 
 test("two guests cannot see each other's contacts", async ({ browser }) => {
@@ -200,6 +227,7 @@ test("a guest whose workspace expired mid-import is sent back and can start agai
   await page.getByRole("button", { name: "Check contacts" }).click();
   await expect(page).toHaveURL("/demo");
   await page.getByRole("button", { name: "Start the demo" }).click();
+  await page.getByRole("link", { name: "See the contacts" }).first().click();
   await expect(page.getByRole("main").getByRole("status")).toHaveText("8 contacts");
 });
 
@@ -213,10 +241,27 @@ test("presenters can sign in, and a wrong password says nothing about who has an
   await page.getByLabel("Email address").fill("presenter@example.com");
   await page.getByLabel("Password").fill("correct-horse");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL("/dashboard/contacts");
+  await expect(page).toHaveURL("/dashboard");
 
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL("/");
   await page.goto("/dashboard/contacts");
   await expect(page).toHaveURL("/demo");
+});
+
+test("importing into the list that's already there counts as done on the start page", async ({ page }) => {
+  await startDemo(page);
+  await openReview(page, "email\nnew.person@example.com");
+  await finishImport(page, "Garden members");
+  await page.getByRole("link", { name: "Start", exact: true }).click();
+  await expect(page.getByText("2 of 5 done")).toBeVisible();
+  await expect(page.getByText("Next: write an email")).toBeVisible();
+});
+
+test("a very long address doesn't push the column step sideways", async ({ page }) => {
+  await startDemo(page);
+  await page.goto("/dashboard/contacts/import");
+  await page.getByLabel("CSV file").setInputFiles(csv(`email\n${"long.".repeat(20)}name@department.example.com`));
+  await expect(page.getByText("For example: long.")).toBeVisible();
+  await expectAccessible(page);
 });

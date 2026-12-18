@@ -2,17 +2,22 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
+import { AudienceDots } from "@/components/audience-dots";
 import { CheckRow, ErrorNote } from "@/components/notice";
 import { Button, fieldStyles } from "@/components/button";
+import { plainSubject } from "@/lib/email";
 import { checkCampaign, createCampaign, type CampaignCheck } from "../actions";
 
 type Option = { id: string; name: string };
 const OFFLINE = "We couldn't reach Patchmade. Check your connection and try again.";
 const people = (count: number): string => `${count.toLocaleString("en-US")} ${count === 1 ? "person" : "people"}`;
 
-export function CampaignForm({ templates, lists }: { templates: Option[]; lists: Option[] }) {
-  const [template, setTemplate] = useState("");
-  const [list, setList] = useState("");
+type Props = { templates: Option[]; lists: Option[]; chosen?: string };
+
+export function CampaignForm({ templates, lists, chosen }: Props) {
+  // With only one to choose from, it's already chosen.
+  const [template, setTemplate] = useState(chosen ?? (templates.length === 1 ? templates[0]!.id : ""));
+  const [list, setList] = useState(lists.length === 1 ? lists[0]!.id : "");
   const [when, setWhen] = useState<"now" | "later">("now");
   const [time, setTime] = useState("");
   const [check, setCheck] = useState<CampaignCheck | null>(null);
@@ -118,20 +123,25 @@ export function CampaignForm({ templates, lists }: { templates: Option[]; lists:
         </div>
         <fieldset>
           <legend className="font-semibold">When</legend>
-          {(["now", "later"] as const).map((option) => (
-            <label key={option} className="flex min-h-11 items-center gap-3">
-              <input
-                type="radio"
-                name="when"
-                checked={when === option}
-                onChange={() => update(() => setWhen(option))}
-                className="size-5 accent-accent"
-              />
-              {option === "now" ? "Now, after five minutes to change your mind" : "Later"}
-            </label>
-          ))}
+          <div className="mt-1 grid gap-3 sm:grid-cols-2">
+            {(["now", "later"] as const).map((option) => (
+              <label
+                key={option}
+                className="flex min-h-14 cursor-pointer items-center gap-3 rounded-md border border-ink/45 px-4 py-3 leading-snug transition-colors duration-150 hover:border-ink has-checked:border-ink has-checked:bg-accent-soft has-checked:font-semibold has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
+              >
+                <input
+                  type="radio"
+                  name="when"
+                  checked={when === option}
+                  onChange={() => update(() => setWhen(option))}
+                  className="size-5 shrink-0 accent-ink"
+                />
+                {option === "now" ? "Now, after five minutes to change your mind" : "Later"}
+              </label>
+            ))}
+          </div>
           {when === "later" && (
-            <div className="mt-2">
+            <div className="mt-4">
               <label htmlFor="time" className="font-semibold">
                 Date and time
               </label>
@@ -160,11 +170,12 @@ export function CampaignForm({ templates, lists }: { templates: Option[]; lists:
       </div>
 
       {check && audience && (
-        <section aria-labelledby="check" className="mt-10 rounded-xl bg-wash p-5 sm:p-8">
-          <h2 id="check" ref={result} tabIndex={-1} className="font-display text-3xl leading-tight font-bold tracking-tight outline-none">
+        <section aria-labelledby="check" className="swap-in relative mt-10 rounded-xl border-2 border-ink p-5 sm:p-8">
+          <h2 id="check" ref={result} tabIndex={-1} className="font-display text-[min(2.25rem,12.5vw)] leading-tight font-bold tracking-tight outline-none sm:text-5xl">
             {audience.recipients > 0 ? `This goes to ${people(audience.recipients)}` : "There's nobody to send this to"}
           </h2>
-          <p className="mt-2 break-words text-muted">Subject: {check.subject || "(none yet)"}</p>
+          <p className="mt-2 mb-5 break-words text-muted">Subject: {plainSubject(check.subject) || "(none yet)"}</p>
+          <AudienceDots getting={audience.recipients} skipped={audience.blocked} />
           <ul className="mt-4 divide-y divide-line border-y border-line">
             {[...errors, ...warnings].map((issue, i) => (
               <CheckRow key={i} level={issue.level}>
@@ -190,7 +201,15 @@ export function CampaignForm({ templates, lists }: { templates: Option[]; lists:
               </CheckRow>
             )}
           </ul>
-          <div className="mt-6 flex flex-wrap gap-3">
+          {canSend && warnings.length === 0 && audience.emailed_recently === 0 && (
+            <p
+              aria-hidden="true"
+              className="stamp pointer-events-none mt-6 w-fit -rotate-6 rounded-lg border-4 border-ok bg-white px-3 py-1 font-display text-2xl font-bold text-ok sm:absolute sm:-top-7 sm:right-6 sm:mt-0"
+            >
+              Good to go
+            </p>
+          )}
+          <div className="mt-6 flex flex-wrap gap-x-5 gap-y-3">
             {canSend && (
               <Button disabled={pending} onClick={send}>
                 {pending ? "Working..." : `${when === "now" ? "Send to" : "Schedule for"} ${people(audience.recipients)}`}

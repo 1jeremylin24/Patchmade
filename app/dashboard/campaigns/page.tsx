@@ -3,7 +3,9 @@ import Link from "next/link";
 import { buttonStyles } from "@/components/button";
 import { LocalTime } from "@/components/local-time";
 import { PageHeader } from "@/components/page-header";
-import { getCampaigns, STATUS } from "@/lib/campaigns";
+import { StatusChip } from "@/components/status-chip";
+import { plainSubject } from "@/lib/email";
+import { getCampaigns } from "@/lib/campaigns";
 import { requireWorkspace } from "@/lib/workspace";
 
 export const metadata: Metadata = { title: "Campaigns" };
@@ -23,27 +25,30 @@ export default async function CampaignsPage() {
         )}
       </div>
       {campaigns.length === 0 ? (
-        <p className="rounded-lg bg-wash px-6 py-10 text-lg text-muted">
-          No campaigns yet. Start one, and we&apos;ll check it with you before anything goes out.
-        </p>
+        <div className="rounded-xl bg-wash px-6 py-14 text-center">
+          <h2 className="text-xl font-bold">No campaigns yet</h2>
+          <p className="mx-auto mt-2 max-w-sm text-muted">
+            Start one, and we&apos;ll check it with you before anything goes out.
+          </p>
+        </div>
       ) : (
         <ul aria-label="Campaigns" className="divide-y divide-line border-y border-line">
           {campaigns.map((c) => (
-            <li key={c.id} className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-4">
+            <li key={c.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-4">
               <div className="min-w-0 flex-1 basis-64">
                 <Link
                   href={`/dashboard/campaigns/${c.id}`}
-                  className="inline-block py-1 text-lg font-bold break-words underline decoration-ink/30 hover:decoration-ink"
+                  className="inline-block py-1 text-lg font-bold wrap-anywhere underline decoration-ink/30 hover:decoration-ink"
                 >
-                  {c.subject}
+                  {plainSubject(c.subject)}
                 </Link>
                 <p className="text-sm break-words text-muted">
                   To {c.list_name}, {c.recipients.toLocaleString("en-US")} {c.recipients === 1 ? "person" : "people"}
                 </p>
               </div>
               <p className="text-sm">
-                <span className="font-semibold">{STATUS[c.status]}</span>
-                <span className="block text-muted">
+                <StatusChip status={c.status} />
+                <span className="mt-1 block text-muted">
                   <LocalTime iso={c.finished_at ?? c.send_at} />
                 </span>
               </p>

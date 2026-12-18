@@ -113,7 +113,7 @@ function blockToHtml(block: Block, person: Person, level: 1 | 2): string {
     case "button":
       if (!isSafeUrl(block.url)) return "";
       return row(
-        `<a href="${escapeHtml(block.url)}" style="display:inline-block;padding:12px 20px;background-color:#c2410c;border-radius:6px;${FONT};font-size:16px;line-height:24px;font-weight:600;color:#ffffff;text-decoration:none">${escapeHtml(fill(block.label, person))}</a>`,
+        `<a href="${escapeHtml(block.url)}" style="display:inline-block;padding:12px 20px;background-color:#ff5c1c;border-radius:6px;${FONT};font-size:16px;line-height:24px;font-weight:600;color:#171a24;text-decoration:none">${escapeHtml(fill(block.label, person))}</a>`,
       );
     case "divider":
       return row('<hr style="margin:0;border:0;border-top:1px solid #dde0e7">');
@@ -132,6 +132,11 @@ function blockToText(block: Block, person: Person): string {
     case "divider":
       return "----";
   }
+}
+
+/** A subject for titles and lists, where {{first_name|there}} would look like a mistake. */
+export function plainSubject(subject: string): string {
+  return fill(subject, { email: "", first_name: "", last_name: "" }).replace(/\s+/g, " ").trim();
 }
 
 const isEmpty = (block: Block): boolean => (block.type === "heading" || block.type === "text") && !block.text.trim();

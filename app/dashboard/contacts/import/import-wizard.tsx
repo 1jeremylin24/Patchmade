@@ -39,6 +39,7 @@ export function ImportWizard({ demo, lists }: { demo: boolean; lists: string[] }
   const [result, setResult] = useState<ImportResult | null>(null);
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
+  const [dragging, setDragging] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const firstRender = useRef(true);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -85,6 +86,18 @@ export function ImportWizard({ demo, lists }: { demo: boolean; lists: string[] }
       setStep("columns");
     } catch (err) {
       setError(err instanceof ImportError ? err.message : "We couldn't read that file. Export it as CSV and try again.");
+    }
+  }
+
+  /** Lets someone try the import without downloading a file and finding it again. */
+  async function loadSample(name: string): Promise<void> {
+    setError("");
+    try {
+      const response = await fetch(`/samples/${name}`);
+      if (!response.ok) throw new Error(`The sample answered ${response.status}`);
+      await chooseFile(new File([await response.blob()], name, { type: "text/csv" }));
+    } catch {
+      setError("We couldn't load the sample. Check your connection and try again.");
     }
   }
 
@@ -178,7 +191,21 @@ export function ImportWizard({ demo, lists }: { demo: boolean; lists: string[] }
 
       {step === "file" && (
         <div className="mt-4 space-y-6">
-          <div>
+          <div
+            onDragOver={(e) => {
+              e.preventDefault(); // without this the browser opens the file instead
+              setDragging(true);
+            }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragging(false);
+              void chooseFile(e.dataTransfer.files[0]);
+            }}
+            className={`rounded-xl border-2 border-dashed p-5 transition-colors duration-150 sm:p-8 ${
+              dragging ? "border-ink bg-accent-soft" : "border-ink/35"
+            }`}
+          >
             <label htmlFor="file" className="font-semibold">
               CSV file
             </label>
@@ -195,25 +222,32 @@ export function ImportWizard({ demo, lists }: { demo: boolean; lists: string[] }
               className={`${fieldStyles} mt-1 file:mr-4 file:rounded file:border-0 file:bg-ink file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-white`}
             />
             <p id="file-help" className="mt-2 text-sm text-muted">
-              Up to 2,000 contacts and 500 KB. Your file stays on your computer until you press Import.
+              <span className="pointer-coarse:hidden">Or drop a file here. </span>Up to 2,000 contacts and 500 KB. Your file stays on your device until you press Import.
             </p>
           </div>
           {demo && (
-            <div className="rounded-lg bg-wash p-5">
-              <p>
+            <div className="rounded-xl bg-wash p-5 sm:p-8">
+              <h3 className="text-xl font-bold">No file? Use ours</h3>
+              <div className="mt-4 flex flex-wrap gap-3">
+                <Button onClick={() => void loadSample("messy-contacts.csv")}>Try the messy list</Button>
+                <Button kind="secondary" onClick={() => void loadSample("tidy-contacts.csv")}>
+                  Try the tidy list
+                </Button>
+              </div>
+              <p className="mt-5 wrap-anywhere">
                 This demo only accepts test addresses, such as name@example.com. Please don&apos;t use real
                 people&apos;s details.
               </p>
-              <p className="mt-2">
-                Try a sample:{" "}
+              <p className="mt-2 text-sm text-muted">
+                You can also download the{" "}
                 <a className="text-accent-ink underline" href="/samples/messy-contacts.csv" download>
                   messy contacts
                 </a>{" "}
-                or{" "}
+                and{" "}
                 <a className="text-accent-ink underline" href="/samples/tidy-contacts.csv" download>
                   tidy contacts
-                </a>
-                .
+                </a>{" "}
+                files.
               </p>
             </div>
           )}
@@ -226,7 +260,7 @@ export function ImportWizard({ demo, lists }: { demo: boolean; lists: string[] }
             {fileName} has {csv.rows.length.toLocaleString("en-US")} {csv.rows.length === 1 ? "row" : "rows"}. Check that
             we matched the columns correctly.
           </p>
-          <div className="mt-6 grid gap-4 sm:grid-cols-3">
+          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
             {columnPicker("email", "Email address", false)}
             {columnPicker("firstName", "First name", true)}
             {columnPicker("lastName", "Last name", true)}
@@ -254,6 +288,14 @@ export function ImportWizard({ demo, lists }: { demo: boolean; lists: string[] }
           <p role="status" className="font-display text-3xl leading-tight font-bold tracking-tight">
             {summarize(review, blocked.length)}
           </p>
+          {/* The sentence above, as a picture: ready, staying off, and skipped. */}
+          <div aria-hidden="true" className="mt-4 flex h-4 gap-0.5 overflow-hidden rounded-full">
+            {importable > 0 && <span className="bg-ok transition-[flex-grow] duration-300" style={{ flexGrow: importable }} />}
+            {blocked.length > 0 && <span className="bg-ink/40" style={{ flexGrow: blocked.length }} />}
+            {review.problems.length > 0 && (
+              <span className="bg-mark transition-[flex-grow] duration-300" style={{ flexGrow: review.problems.length }} />
+            )}
+          </div>
           {existing > 0 && (
             <p className="mt-2 text-sm text-muted">
               {existing} of the ready contacts {existing === 1 ? "is" : "are"} already saved. We&apos;ll add{" "}
@@ -389,8 +431,8 @@ export function ImportWizard({ demo, lists }: { demo: boolean; lists: string[] }
       )}
 
       {step === "done" && result && (
-        <div className="mt-4">
-          <p className="font-display text-3xl leading-tight font-bold tracking-tight">
+        <div className="swap-in mt-4 rounded-xl bg-accent-soft p-6 sm:p-8">
+          <p className="font-display text-[min(2.25rem,12.5vw)] leading-tight font-bold tracking-tight sm:text-5xl">
             {result.added} new {result.added === 1 ? "contact" : "contacts"} added
             {result.already_saved > 0 && `, ${result.already_saved} already saved`}
             {result.blocked > 0 && `, ${result.blocked} kept off`}.
@@ -398,6 +440,9 @@ export function ImportWizard({ demo, lists }: { demo: boolean; lists: string[] }
           <div className="mt-6 flex flex-wrap gap-3">
             <Link href={`/dashboard/contacts?list=${result.saved_list}`} className={buttonStyles.primary}>
               See the list
+            </Link>
+            <Link href="/dashboard/templates" className={buttonStyles.secondary}>
+              Write to them
             </Link>
             <Button
               kind="secondary"

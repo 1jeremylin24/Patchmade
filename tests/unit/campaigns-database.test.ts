@@ -190,3 +190,22 @@ test("the simulator never touches a real customer's campaign", async () => {
   await run();
   expect(await report(id)).toMatchObject({ status: "scheduled", queued: 7 });
 });
+
+test("the wait can be skipped in a demo, by its own people only, and never for a real customer", async () => {
+  const skip = (user: User, id: string) => value(user, "select skip_wait($1)", [id]);
+  const id = await create();
+  expect(await skip(bob, id)).toBe(false);
+  expect(await report(id)).toMatchObject({ status: "scheduled", queued: 7 });
+  expect(await skip(alice, id)).toBe(true);
+  expect(await report(id)).toMatchObject({ status: "sent", queued: 0 });
+  expect(await skip(alice, id)).toBe(false); // it has already gone
+
+  const cancelled = await create();
+  await stop(alice, cancelled);
+  expect(await skip(alice, cancelled)).toBe(false);
+
+  const real = await create();
+  await db.query("update organizations set is_demo = false where id = $1", [org]);
+  expect(await skip(alice, real)).toBe(false);
+  expect(await report(real)).toMatchObject({ status: "scheduled", queued: 7 });
+});

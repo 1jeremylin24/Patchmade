@@ -14,6 +14,8 @@ const db = await createDatabase();
 const users = new Map(); // refresh token -> user
 const presenter = await addUser(db, { guest: false });
 
+const brokenPreviews = new Set(); // campaign ids whose email should fail to load
+
 const encode = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
 const sign = (text) => createHmac("sha256", SECRET).update(text).digest("base64url");
 
@@ -77,6 +79,21 @@ async function handle(request, body) {
       return [204, null];
     case "/rest/v1/health":
       return [200, await queryAs(db, user, "select message from health limit 1")];
+    // The one table the app reads directly. Row Level Security decides what this person can see.
+    case "/rest/v1/campaigns":
+      if (brokenPreviews.has(url.searchParams.get("id").replace("eq.", ""))) return [500, { code: "XX000", message: "Failing on purpose" }];
+      return [
+        200,
+        await queryAs(
+          db,
+          user,
+          "select subject, preheader, blocks, sender_name, postal_address from campaigns where org_id = $1 and id = $2",
+          ["org_id", "id"].map((name) => url.searchParams.get(name).replace("eq.", "")),
+        ),
+      ];
+    case "/test/break-preview":
+      brokenPreviews.add(body.id);
+      return [200, {}];
     // Skips a campaign's waiting time, then runs the sender as the every-minute job would.
     case "/test/send-now":
       await db.query("update campaigns set send_at = now() where id = $1", [body.id]);

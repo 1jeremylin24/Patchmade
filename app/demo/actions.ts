@@ -25,7 +25,7 @@ export async function startDemo(form: FormData): Promise<FormState> {
   const { data: login } = await supabase.auth.getClaims();
   if (login) {
     const { error } = await supabase.rpc("create_demo_workspace");
-    if (!error) redirect("/dashboard/contacts");
+    if (!error) redirect("/dashboard");
     // The guest was probably deleted after 24 hours while this browser still held the old login.
     await supabase.auth.signOut({ scope: "local" });
   }
@@ -41,7 +41,7 @@ export async function startDemo(form: FormData): Promise<FormState> {
     console.error("Creating a demo workspace failed:", error.code);
     return { error: "We couldn't set up your demo. Please try again." };
   }
-  redirect("/dashboard/contacts");
+  redirect("/dashboard");
 }
 
 const credentials = z.object({ email: z.email(), password: z.string().min(1).max(200) });
@@ -59,7 +59,7 @@ export async function signIn(form: FormData): Promise<FormState> {
   if (signInError) return { error: "That email and password don't match an account." };
   const { error } = await supabase.rpc("create_demo_workspace");
   if (error) return { error: "We couldn't open your workspace. Please try again." };
-  redirect("/dashboard/contacts");
+  redirect("/dashboard");
 }
 
 export async function signOut(): Promise<void> {

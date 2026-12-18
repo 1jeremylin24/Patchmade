@@ -1,0 +1,5 @@
+# The Terms page says how to report a security problem and where to write.
+Contact: https://patchmade.app/terms#security
+Expires: 2027-12-01T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://patchmade.app/.well-known/security.txt

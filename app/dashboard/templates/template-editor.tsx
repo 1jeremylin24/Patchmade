@@ -1,9 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { Button, fieldStyles } from "@/components/button";
-import { Icon } from "@/components/icons";
+import { AddName } from "@/components/add-name";
+import { Button, buttonStyles, fieldStyles } from "@/components/button";
+import { Icon, type IconName } from "@/components/icons";
 import { CheckRow, ErrorNote } from "@/components/notice";
 import { checkTemplate, renderEmail, type Sender } from "@/lib/email";
 import type { Block, Template } from "@/lib/template-schema";
@@ -63,7 +65,7 @@ export function TemplateEditor({ id, initial, sender, canEdit }: Props) {
     const warn = (event: BeforeUnloadEvent): void => event.preventDefault();
     // The browser only warns when leaving the site. Links inside the app need their own question.
     const ask = (event: MouseEvent): void => {
-      const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
+      const link = event.target instanceof Element ? event.target.closest('a[href]:not([href^="#"])') : null;
       if (link && !window.confirm("Leave without saving your changes?")) {
         event.preventDefault();
         event.stopPropagation();
@@ -127,7 +129,7 @@ export function TemplateEditor({ id, initial, sender, canEdit }: Props) {
   }
 
   return (
-    <div className="grid gap-x-10 gap-y-12 xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
+    <div className="grid grid-cols-1 gap-x-10 gap-y-12 xl:grid-cols-[minmax(0,1fr)_minmax(0,min(26rem,45%))]">
       <form
         className="min-w-0"
         onSubmit={(e) => {
@@ -135,6 +137,10 @@ export function TemplateEditor({ id, initial, sender, canEdit }: Props) {
           save();
         }}
       >
+        {/* On narrow screens the preview is a long way down. */}
+        <a href="#preview" className="mb-4 inline-flex min-h-11 items-center gap-2 font-semibold text-accent-ink underline xl:hidden">
+          <Icon name="down" className="size-5" /> See the preview
+        </a>
         <fieldset disabled={!canEdit} className="min-w-0 space-y-5">
           <Field id="name" label="Template name" help="Only you see this.">
             <input
@@ -147,7 +153,7 @@ export function TemplateEditor({ id, initial, sender, canEdit }: Props) {
               className={fieldStyles}
             />
           </Field>
-          <Field id="subject" label="Subject" help="Add a name with {{first_name|there}}. The word after the bar is used when we don't know it.">
+          <Field id="subject" label="Subject" help="What people see first in their inbox.">
             <input
               id="subject"
               maxLength={200}
@@ -155,6 +161,13 @@ export function TemplateEditor({ id, initial, sender, canEdit }: Props) {
               aria-describedby="subject-help"
               onChange={(e) => setDetails({ ...details, subject: e.target.value })}
               className={fieldStyles}
+            />
+            <AddName
+              field="subject"
+              label="the subject"
+              max={200}
+              value={details.subject}
+              onChange={(subject) => setDetails({ ...details, subject })}
             />
           </Field>
           <Field id="preheader" label="Preview text" help="Shown after the subject in most inboxes.">
@@ -175,37 +188,25 @@ export function TemplateEditor({ id, initial, sender, canEdit }: Props) {
                 <fieldset
                   data-block={itemId}
                   tabIndex={-1}
-                  className="min-w-0 rounded-lg bg-wash p-4 sm:p-5"
+                  className="relative min-w-0 rounded-xl bg-wash p-4 sm:p-5"
                 >
-                  <legend className="float-left font-bold">
+                  <legend className="float-left flex min-h-11 items-center font-bold">
                     {i + 1}. {NAMES[block.type]}
                   </legend>
-                  <div className="clear-left pt-3">
+                  <div className="clear-both pt-1">
                     <BlockFields id={`block-${itemId}`} block={block} onChange={(next) => change(itemId, next)} />
                   </div>
-                  <div className="mt-3 flex flex-wrap gap-2">
+                  {/* Shown at the top, but after the fields in the order the Tab key follows: people write first, then rearrange. */}
+                  <div className="absolute top-3 right-2 flex sm:top-4 sm:right-3">
                     {/* aria-disabled, not disabled, so the keyboard keeps its place at either end. */}
-                    <Button
-                      kind="secondary"
-                      aria-label={`Move block ${i + 1} up`}
-                      aria-disabled={i === 0}
-                      className="aria-disabled:opacity-60"
-                      onClick={() => move(i, i - 1)}
-                    >
-                      Up
-                    </Button>
-                    <Button
-                      kind="secondary"
-                      aria-label={`Move block ${i + 1} down`}
-                      aria-disabled={i === items.length - 1}
-                      className="aria-disabled:opacity-60"
+                    <BlockButton icon="up" label={`Move block ${i + 1} up`} off={i === 0} onClick={() => move(i, i - 1)} />
+                    <BlockButton
+                      icon="down"
+                      label={`Move block ${i + 1} down`}
+                      off={i === items.length - 1}
                       onClick={() => move(i, i + 1)}
-                    >
-                      Down
-                    </Button>
-                    <Button kind="secondary" aria-label={`Remove block ${i + 1}`} onClick={() => remove(i)}>
-                      Remove
-                    </Button>
+                    />
+                    <BlockButton icon="bin" label={`Remove block ${i + 1}`} onClick={() => remove(i)} />
                   </div>
                 </fieldset>
               </li>
@@ -251,6 +252,11 @@ export function TemplateEditor({ id, initial, sender, canEdit }: Props) {
             <p role="status" className="text-sm text-muted">
               {unsaved ? (pending ? "" : "Not saved yet") : message}
             </p>
+            {!unsaved && issues.every((issue) => issue.level !== "error") && (
+              <Link href={`/dashboard/campaigns/new?template=${id}`} className={`${buttonStyles.secondary} swap-in`}>
+                Check and send it
+              </Link>
+            )}
             <div role="alert" className="basis-full empty:hidden">
               {error && <ErrorNote className="mt-2">{error}</ErrorNote>}
             </div>
@@ -268,7 +274,7 @@ export function TemplateEditor({ id, initial, sender, canEdit }: Props) {
             <Choice
               legend="Reader"
               name="reader"
-              options={{ named: "Ben Hartley", nameless: "Someone with no name" }}
+              options={{ named: "Ben Hartley", nameless: "No name" }}
               value={reader}
               onChange={setReader}
             />
@@ -291,7 +297,7 @@ export function TemplateEditor({ id, initial, sender, canEdit }: Props) {
                 title="Preview of the email"
                 sandbox=""
                 srcDoc={email.html}
-                className="mx-auto block h-[36rem]"
+                className="mx-auto block h-[36rem] transition-[width] duration-300 ease-out"
                 style={{ width: view === "phone" ? 326 : 640 }}
               />
             </div>
@@ -299,6 +305,23 @@ export function TemplateEditor({ id, initial, sender, canEdit }: Props) {
         </div>
       </section>
     </div>
+  );
+}
+
+type BlockButtonProps = { icon: IconName; label: string; off?: boolean; onClick: () => void };
+
+function BlockButton({ icon, label, off = false, onClick }: BlockButtonProps) {
+  return (
+    <button
+      type="button"
+      title={label}
+      aria-label={label}
+      aria-disabled={off}
+      onClick={onClick}
+      className="grid size-11 cursor-pointer place-items-center rounded-md transition-[background-color,transform] duration-150 hover:bg-ink/8 active:scale-95 aria-disabled:cursor-not-allowed aria-disabled:opacity-35"
+    >
+      <Icon name={icon} />
+    </button>
   );
 }
 
@@ -326,20 +349,30 @@ type ChoiceProps<T extends string> = {
   onChange: (value: T) => void;
 };
 
+/** A row of choices where one is always on. Real radio buttons, so arrow keys and screen readers just work. */
 function Choice<T extends string>({ legend, name, options, value, onChange }: ChoiceProps<T>) {
   return (
-    <div>
-      <label htmlFor={name} className="mb-1 block font-semibold">
-        {legend}
-      </label>
-      <select id={name} value={value} onChange={(e) => onChange(e.target.value as T)} className={fieldStyles}>
+    <fieldset className="min-w-0">
+      <legend className="mb-1 font-semibold">{legend}</legend>
+      <div className="inline-flex flex-wrap rounded-lg bg-wash p-1">
         {(Object.keys(options) as T[]).map((option) => (
-          <option key={option} value={option}>
+          <label
+            key={option}
+            className="relative flex min-h-10 cursor-pointer items-center rounded-md px-3.5 font-semibold transition-[background-color,color] duration-150 hover:bg-ink/8 has-checked:bg-ink has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
+          >
+            <input
+              type="radio"
+              name={name}
+              value={option}
+              checked={value === option}
+              onChange={() => onChange(option)}
+              className="absolute inset-0 cursor-pointer opacity-0"
+            />
             {options[option]}
-          </option>
+          </label>
         ))}
-      </select>
-    </div>
+      </div>
+    </fieldset>
   );
 }
 
@@ -359,7 +392,7 @@ function BlockFields({ id, block, onChange }: { id: string; block: Block; onChan
       );
     case "text":
       return (
-        <Field id={id} label="Text" help="Leave a blank line to start a new paragraph.">
+        <Field id={id} label="Text" help="Leave a blank line to start a new paragraph. When we don't know a name, we use the word after the bar.">
           <textarea
             id={id}
             rows={5}
@@ -368,6 +401,13 @@ function BlockFields({ id, block, onChange }: { id: string; block: Block; onChan
             aria-describedby={`${id}-help`}
             onChange={(e) => onChange({ ...block, text: e.target.value })}
             className={fieldStyles}
+          />
+          <AddName
+            field={id}
+            label="this text"
+            max={5000}
+            value={block.text}
+            onChange={(text) => onChange({ ...block, text })}
           />
         </Field>
       );
@@ -402,7 +442,7 @@ function BlockFields({ id, block, onChange }: { id: string; block: Block; onChan
               type="checkbox"
               checked={block.decorative}
               onChange={(e) => onChange({ ...block, decorative: e.target.checked })}
-              className="size-5 accent-accent"
+              className="size-5 accent-ink"
             />
             This image is only decoration
           </label>

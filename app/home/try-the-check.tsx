@@ -35,7 +35,10 @@ const FIXES: Record<Part, { title: string; why: string; button: string; done: st
   },
 };
 
-const PEOPLE = ["Amara", "Ben", "Chitra", "Diego", "Elin", "Farah", "George"];
+// George's name is missing from the list, which is the mistake. Hana unsubscribed.
+const NO_NAME = "George";
+const LEFT = "Hana";
+const PEOPLE = ["Amara", "Ben", "Chitra", "Diego", "Elin", "Farah", NO_NAME, LEFT];
 
 function toTemplate(draft: Draft): Template {
   return {
@@ -49,70 +52,104 @@ function toTemplate(draft: Draft): Template {
   };
 }
 
-/** A working piece of the product: the same check the app runs before a campaign, on an email with mistakes in it. */
-export function TryTheCheck() {
+/**
+ * A working piece of the product: the same check the app runs before a campaign, on an email with mistakes
+ * in it. Each name along the bottom shows the email as that person would get it.
+ */
+export function TryTheCheck({ next }: { next: React.ReactNode }) {
   const [draft, setDraft] = useState(MISTAKES);
+  const [reader, setReader] = useState(NO_NAME);
   const panel = useRef<HTMLDivElement>(null);
   const moveFocus = useRef(false);
 
   const problems = checkTemplate(toTemplate(draft), sender).length;
+  const ready = problems === 0;
   const isFixed = (part: Part): boolean => draft[part] === FIXED[part];
 
   // The button someone just pressed disappears, so move them to the next thing to do.
   useEffect(() => {
     if (!moveFocus.current) return;
     moveFocus.current = false;
-    panel.current?.querySelector<HTMLElement>("button")?.focus();
+    panel.current?.querySelector<HTMLElement>("button")?.focus({ preventScroll: true });
   }, [draft]);
 
-  function change(next: Draft): void {
+  function change(nextDraft: Draft): void {
     moveFocus.current = true;
-    setDraft(next);
+    setReader(NO_NAME);
+    setDraft(nextDraft);
   }
 
+  const name = reader === NO_NAME ? (isFixed("greeting") ? "there" : "") : reader;
+
   return (
-    <div id="try" className="scroll-mt-6 overflow-hidden rounded-xl bg-white text-ink shadow-[0_24px_60px_-20px_rgb(60_18_0/0.55)]">
-      <div className="grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-        <div className="p-6 sm:p-9">
-          <p className="border-b border-line pb-4 text-xl font-bold break-words sm:text-2xl">
-            <span className="sr-only">Subject: </span>
-            <span className="marked" data-fixed={isFixed("subject")}>
-              {isFixed("subject") ? "" : "Re:"}
-            </span>{" "}
-            Spring planting day
-          </p>
-          <div className="space-y-4 pt-5 text-lg leading-relaxed">
-            <p>
-              <span className="marked" data-fixed={isFixed("greeting")}>
-                {isFixed("greeting") ? "Hi there," : "Hi ,"}
-              </span>
+    <div id="try" className="scroll-mt-24 rounded-xl bg-white text-ink shadow-[0_28px_60px_-24px_rgb(70_20_0/0.6)]">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+        <div className="relative p-6 sm:p-9">
+          {reader === LEFT ? (
+            <div className="swap-in flex h-full min-h-56 flex-col justify-center">
+              <p className="font-display text-3xl font-bold tracking-tight">Hana gets nothing</p>
+              <p className="mt-2 max-w-sm text-lg leading-relaxed text-muted">
+                Hana unsubscribed last year. Patchmade remembers that, even if the same address turns up in a new
+                spreadsheet.
+              </p>
+            </div>
+          ) : (
+            <>
+              <p className="border-b border-line pb-4 text-xl font-bold break-words sm:text-2xl">
+                <span className="sr-only">Subject: </span>
+                <span className="marked mark-in" data-fixed={isFixed("subject")} style={{ "--wait": "350ms" }}>
+                  {isFixed("subject") ? "" : "Re:"}
+                </span>{" "}
+                Spring planting day
+              </p>
+              <div className="space-y-4 pt-5 text-lg leading-relaxed">
+                <p>
+                  <span
+                    key={reader}
+                    className={`inline-block ${reader === NO_NAME ? "marked mark-in" : "swap-in"}`}
+                    data-fixed={isFixed("greeting")}
+                    style={{ "--wait": reader === NO_NAME ? "600ms" : "0ms" }}
+                  >
+                    Hi {name},
+                  </span>
+                </p>
+                <p>Join us on Saturday at 10 am to plant this year&apos;s vegetables. You don&apos;t need any experience.</p>
+                {/* Part of the picture of an email, so it isn't a real control. */}
+                <p className="pt-1">
+                  <span className="inline-block rounded-md border-2 border-ink px-4 py-2 text-base font-bold">
+                    <span className="marked mark-in" data-fixed={isFixed("label")} style={{ "--wait": "800ms" }}>
+                      {draft.label}
+                    </span>
+                  </span>
+                </p>
+              </div>
+            </>
+          )}
+          {ready && reader !== LEFT && (
+            <p
+              aria-hidden="true"
+              className="stamp pointer-events-none mt-6 ml-auto w-fit -rotate-6 rounded-lg border-4 border-ok px-3 py-1 font-display text-2xl font-bold text-ok sm:absolute sm:right-9 sm:bottom-9 sm:m-0 sm:text-3xl"
+            >
+              Good to go
             </p>
-            <p>Join us on Saturday at 10 am to plant this year&apos;s vegetables. You don&apos;t need any experience.</p>
-            {/* Part of the picture of an email, so it isn't a real control. */}
-            <p className="pt-1">
-              <span className="inline-block rounded-md border-2 border-ink px-4 py-2 text-base font-bold">
-                <span className="marked" data-fixed={isFixed("label")}>
-                  {draft.label}
-                </span>
-              </span>
-            </p>
-          </div>
+          )}
         </div>
 
-        <div ref={panel} className="flex flex-col border-t border-line bg-wash p-6 sm:p-9 lg:border-t-0 lg:border-l">
-          <h2 className="font-display text-2xl font-bold tracking-tight">
+        <div ref={panel} className="flex flex-col border-t border-line bg-wash p-6 sm:p-9 lg:rounded-tr-xl lg:border-t-0 lg:border-l">
+          <h2 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">
             <span role="status">
-              {problems === 0 && "Ready for 7 people"}
+              {ready && "Ready for 7 people"}
               {problems === 1 && "1 thing to fix"}
               {problems > 1 && `${problems} things to fix`}
             </span>
           </h2>
-          <ul className="mt-4 divide-y divide-line">
+          <ul className="mt-3 divide-y divide-line">
             {PARTS.map((part) => (
               <li key={part} className="flex flex-wrap items-center gap-3 py-3.5 sm:flex-nowrap">
                 <Icon
+                  key={String(isFixed(part))}
                   name={isFixed(part) ? "check" : "alert"}
-                  className={`size-6 ${isFixed(part) ? "text-ok" : "text-accent"}`}
+                  className={`swap-in size-6 ${isFixed(part) ? "text-ok" : "text-accent-ink"}`}
                 />
                 <div className="min-w-0 flex-1 max-sm:basis-[calc(100%-2.25rem)]">
                   <p className={isFixed(part) ? "text-muted" : "font-bold"}>
@@ -124,7 +161,7 @@ export function TryTheCheck() {
                   <button
                     type="button"
                     onClick={() => change({ ...draft, [part]: FIXED[part] })}
-                    className={`${buttonStyles.secondary} shrink-0 max-sm:ml-9`}
+                    className={`${buttonStyles.secondary} max-sm:ml-9 sm:shrink-0`}
                   >
                     {FIXES[part].button}
                   </button>
@@ -132,33 +169,43 @@ export function TryTheCheck() {
               </li>
             ))}
           </ul>
-          {problems === 0 && (
-            <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-5">
-              <p className="text-sm text-muted">Every email then waits five minutes, so you can still undo it.</p>
-              <button type="button" onClick={() => change(MISTAKES)} className={buttonStyles.secondary}>
-                Put the mistakes back
-              </button>
+          {ready && (
+            <div className="swap-in mt-auto pt-4">
+              <div className="flex flex-wrap items-center gap-3">
+                {next}
+                <button type="button" onClick={() => change(MISTAKES)} className={buttonStyles.secondary}>
+                  Put the mistakes back
+                </button>
+              </div>
             </div>
           )}
         </div>
       </div>
 
       {/* Tear-off tabs, like the bottom of a flyer: one for each person on the list. */}
-      <ul aria-label="Who gets this email" className="grid grid-cols-4 border-t-2 border-dashed border-ink/35 lg:grid-cols-8">
-        {PEOPLE.map((name) => (
-          <li
-            key={name}
-            className="border-ink/35 px-1 py-3 text-center leading-tight not-last:border-r-2 not-last:border-dashed max-lg:nth-[-n+4]:border-b-2 max-lg:nth-[4]:border-r-0"
-          >
-            <span className="font-bold">{name}</span>
-            <span className="block text-sm text-muted">gets it</span>
-          </li>
-        ))}
-        <li className="bg-ink px-1 py-3 text-center leading-tight text-white">
-          <s className="font-bold decoration-2">Hana</s>
-          <span className="block text-sm">opted out</span>
-        </li>
-      </ul>
+      <div className="border-t-2 border-dashed border-ink/35">
+        <p id="readers" className="sr-only">
+          See the email as each person gets it
+        </p>
+        <ul aria-labelledby="readers" className="grid grid-cols-4 lg:grid-cols-8 [&_span]:wrap-anywhere">
+          {PEOPLE.map((person, i) => (
+            <li
+              key={person}
+              className="border-ink/35 not-last:border-r-2 not-last:border-dashed max-lg:nth-[-n+4]:border-b-2 max-lg:nth-[4]:border-r-0"
+            >
+              <button
+                type="button"
+                aria-pressed={reader === person}
+                onClick={() => setReader(person)}
+                className={`tab h-full w-full cursor-pointer px-1 py-3 text-center leading-tight ${i === 4 ? "max-lg:rounded-bl-xl" : ""} ${i === 0 ? "lg:rounded-bl-xl" : ""} ${i === 7 ? "rounded-br-xl" : ""}`}
+              >
+                <span className={`font-bold ${person === LEFT ? "line-through decoration-2" : ""}`}>{person}</span>
+                <span className="block text-sm">{person === LEFT ? "opted out" : "gets it"}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }

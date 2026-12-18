@@ -3,15 +3,16 @@
 Patchmade is a mass email sender for companies (CSV upload, contact lists, templates, campaigns).
 It is a **class project**: keep code simple and readable, and add comments where something isn't obvious.
 
-## Current state (as of 2026-12-11)
+## Current state (as of 2026-12-12)
 
 - **Live:** https://patchmade.app (Cloudflare Worker `patchmade`, custom domain set in `wrangler.jsonc`).
 - **Supabase:** project ref `cngsdusqfqhszfyaprln` (`https://cngsdusqfqhszfyaprln.supabase.co`).
   Migration `supabase/migrations/0001_init.sql` **has already been run**. The `health` table exists with one `ok` row.
-- **The whole app is built, but the demo is closed on the live site**, because the live database isn't set up for it. The home page has a working example email instead, which needs no database.
-- **`NEXT_PUBLIC_DEMO_OPEN=true` at build time opens the demo.** Leave it unset until the demo setup in README is done on the live Supabase project. `main` is safe to deploy with it unset.
-- **There is no separate test project** (the user's free Supabase projects are used up), so the demo gets set up directly on the live one.
-- **Migrations 0002 to 0006 have not been run on any Supabase project yet.** Once one has been run on the live project, never edit it; add a new file instead.
+- **The demo is open on the live site** and uses the live Supabase project.
+- **`NEXT_PUBLIC_DEMO_OPEN=true` in `.env.local` at build time opens the demo.** Deploying from a computer without it closes the demo.
+- **There is no separate test project** (the user's free Supabase projects are used up).
+- **Migrations 0001 to 0006 have been run on the live project. Never edit them**; add a new file instead.
+- **`0007_skip_wait.sql` has not been run on the live project yet.** Without it, the demo's "Skip the wait" button says it couldn't skip. Everything else works.
 - **Sending is simulated** by `private.process_campaigns()` in SQL. There is no email provider and no key for one. Keep it that way until Part B of the plan.
 - **The plan** is `research/plan/Patchmade build plan.md`, and the user's own to-do list is `research/plan/Your manual steps.md`. Both are private and exist only on the user's computer.
 
@@ -49,6 +50,7 @@ Do these in order and report what happened:
 ## Gotchas we already hit
 
 - **`nodeLinker: hoisted` in `pnpm-workspace.yaml` must stay.** Without it the Cloudflare build fails on Windows (`EPERM ... symlink`).
+- **The privacy, terms and accessibility pages describe what the code does.** Change them, and their date, before adding analytics, real sending, sign-up, a new outside service or anything that stores more.
 - **The home page must stay truthful.** Only describe a feature as working once it works on the live site.
 - **Private notes live in `research/`**, which is git-ignored because this repo is public. The build plan is in `research/plan/`.
 - **To test `www` forwarding locally**, run `pnpm preview --host www.patchmade.app`. A `Host` header sent to the preview server is replaced.
@@ -56,6 +58,7 @@ Do these in order and report what happened:
 - **`proxy.ts` (Next 16's name for middleware) is experimental on OpenNext.** We tested login refresh on workerd on 2026-12-11 with adapter 1.20.20 and it worked. Retest after upgrading Next.js or the adapter.
 - **pnpm refuses packages published in the last day.** Pick an older version; don't add an exception.
 - **Never read files from disk in `app/` or `lib/`** (`readFileSync`). Cloudflare renders even static pages on request and has no such files. It works in Node and gives a 500 on the live site.
+- **The bot check needs three matching settings:** the site key in `.env.local`, its secret in Supabase > Attack Protection, and the provider there set to Turnstile. With hCaptcha selected, every visitor gets `captcha_failed` (`invalid-input-response`). The widget doesn't allow `localhost`, so guest sign-in can only be tried on the live site.
 - **Don't add `export const runtime = "edge"`.** OpenNext doesn't support it. Pages run on the Node.js runtime inside the Worker (`nodejs_compat`).
 - `/status` must stay `export const dynamic = "force-dynamic"`, or it gets prerendered at build time and stops testing the live connection.
 - **TypeScript is pinned to 5.x.** eslint-config-next 16.5 and typescript-eslint don't support TS 6.1+/7. Don't upgrade it.
@@ -74,6 +77,7 @@ Do these in order and report what happened:
 
 ## Code layout
 
+- `app/home/`: the three things visitors can play with on the home page. They use the app's real checks and send nothing.
 - `app/`: App Router pages. Each route section has `loading.tsx` / `error.tsx` for loading and error states.
 - `components/`: small shared UI. `confirm-button` is for anything that can't be undone.
 - `lib/`: logic with no UI. Server actions return `Result` (`lib/result.ts`) with a message written for the user.

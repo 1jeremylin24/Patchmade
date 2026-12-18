@@ -6,7 +6,7 @@ import { Button } from "@/components/button";
 export function ErrorPanel({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
     <div role="alert">
-      <h1 className="font-display text-4xl leading-tight font-bold tracking-tight">Something went wrong</h1>
+      <h1 className="font-display text-[min(2.25rem,12.5vw)] leading-tight font-bold tracking-tight">Something went wrong</h1>
       <p className="mt-3 text-lg text-muted">
         This page didn&apos;t load. Try again, and if it keeps happening, come back in a few minutes.
       </p>

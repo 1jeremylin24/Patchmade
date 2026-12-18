@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
 };
 
-export const viewport: Viewport = { themeColor: "#c2410c", viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#ffffff", viewportFit: "cover" };
 
 // Downloaded while building and served from our own site, so visitors never contact Google.
 // Atkinson was designed by the Braille Institute to keep similar letters apart, which suits proofreading.

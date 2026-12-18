@@ -12,10 +12,12 @@ It is a class project. The demo works with invented contacts, and **it cannot se
 | `/` | What Patchmade does, with an example email you can fix using the app's own checks |
 | `/demo` | Opens a guest workspace with invented contacts. No email address needed. Deleted after 24 hours |
 | `/login` | For presenter accounts made by hand in Supabase. There is no public sign-up |
+| `/dashboard` | What to do next, worked out from what is in the workspace |
 | `/dashboard/contacts` | Search, import from CSV, export, stop emailing someone for good |
 | `/dashboard/templates` | Block editor with preview and checks |
 | `/dashboard/campaigns` | Check, send (simulated), undo, stop, report |
 | `/unsubscribe/[token]` | Public unsubscribe page. Mail apps use `POST /api/unsubscribe/[token]` |
+| `/privacy`, `/terms`, `/accessibility` | Written to match what the code does. Update them before changing what is collected |
 | `/status` | Reads one row from the Supabase `health` table and shows **Connected** or the error |
 
 ## Project layout
@@ -195,6 +197,10 @@ The Worker name in the dashboard must match `"name": "patchmade"` in `wrangler.j
 | `Invalid API key` | Wrong key copied. Use anon or publishable, from the same project as the URL. |
 | **Connected, no data** | Table exists but is empty: `insert into public.health (message) values ('ok');` |
 | `Network connection failed` | URL typo, or the Supabase project is paused (free projects pause when idle). |
+
+## Fonts
+
+[Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next) and [Familjen Grotesk](https://github.com/Familjen-Sthlm/Familjen-Grotesk), both under the SIL Open Font License 1.1. The logo, icons and every picture on the site were drawn for this project.
 
 ## License
 

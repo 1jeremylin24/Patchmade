@@ -23,6 +23,13 @@ export default function LoginPage() {
         )}
       </p>
       <SignIn />
+      <p className="mt-6 text-muted">
+        By signing in you agree to the{" "}
+        <Link href="/terms" className="text-accent-ink underline">
+          Terms
+        </Link>
+        .
+      </p>
     </SimplePage>
   );
 }

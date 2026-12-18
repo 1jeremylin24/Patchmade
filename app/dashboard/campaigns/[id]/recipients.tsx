@@ -1,4 +1,5 @@
 import { buttonStyles } from "@/components/button";
+import { Icon, type IconName } from "@/components/icons";
 import { ConfirmResult } from "./confirm-result";
 import type { Campaign, Recipient } from "@/lib/campaigns";
 
@@ -8,6 +9,14 @@ const LABELS: Record<Recipient["status"], string> = {
   bounced: "Bounced",
   complained: "Marked as spam",
   skipped: "Skipped",
+};
+
+const ICONS: Record<Recipient["status"], IconName> = {
+  queued: "send",
+  delivered: "check",
+  bounced: "alert",
+  complained: "alert",
+  skipped: "close",
 };
 
 type Props = { campaign: Campaign; recipients: Recipient[]; canPretend: boolean };
@@ -26,7 +35,11 @@ export function Recipients({ campaign, recipients, canPretend }: Props) {
         {recipients.map((person) => (
           <li key={person.email} className="py-4">
             <p className="font-semibold break-all">{person.email}</p>
-            <p className="text-sm text-muted">
+            <p className="flex items-center gap-1.5 text-sm text-muted">
+              <Icon
+                name={ICONS[person.status]}
+                className={`size-4 ${person.status === "delivered" ? "text-ok" : person.status === "queued" ? "" : "text-bad"}`}
+              />
               {LABELS[person.status]}
               {person.unsubscribed && ", then unsubscribed"}
             </p>
@@ -37,10 +50,10 @@ export function Recipients({ campaign, recipients, canPretend }: Props) {
                     href={`/unsubscribe/${person.token}`}
                     target="_blank"
                     rel="noreferrer"
-                    aria-label={`Open their unsubscribe page: ${person.email} (new tab)`}
+                    aria-label={`Unsubscribe page: ${person.email} (new tab)`}
                     className={buttonStyles.quiet}
                   >
-                    Open their unsubscribe page
+                    Unsubscribe page
                   </a>
                 )}
                 <ConfirmResult campaign={campaign.id} email={person.email} result="bounced" />

@@ -12,8 +12,10 @@
   --color-ink: #171a24;        /* main text */
   --color-muted: #545b6b;      /* secondary text: 6.9:1 on white, 6.3:1 on wash */
   --color-line: #dde0e7;       /* dividers */
-  --color-accent: #c2410c;     /* brand orange: 5.2:1 with white text */
-  --color-accent-ink: #9a3412; /* links, and orange buttons on hover */
+  --color-accent: #ff5c1c;     /* brand orange. Always carries dark text: 5.6:1 with ink, only 3:1 with white */
+  --color-accent-deep: #ee4f0e; /* orange buttons on hover: 4.7:1 with ink */
+  --color-accent-soft: #ffeadf; /* pale orange behind dark text */
+  --color-accent-ink: #b83a00; /* links and small orange text on white: 5.8:1 */
   --color-mark: #ffe066;       /* highlighter, always under ink text */
   --color-ok: #17663a;
   --color-bad: #a3123b;        /* errors. Leans pink so it can't be mistaken for the brand orange */
@@ -30,14 +32,22 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
+/* Phones have tabs along the bottom of the app. This keeps whatever has keyboard focus from hiding under them. */
+@media (max-width: 47.99rem) { html { scroll-padding-bottom: 6rem; } }
+
+/* Controls respond at once and don't select their own label on a long press. */
+button, summary, a { touch-action: manipulation; }
+button, summary { -webkit-user-select: none; user-select: none; }
+
 body {
   background: var(--color-paper);
   color: var(--color-ink);
   -webkit-tap-highlight-color: transparent;
 }
 
-h1, h2, h3 { text-wrap: balance; }
-p, li { text-wrap: pretty; }
+/* text-wrap-style, not text-wrap: the short form would also undo "truncate". */
+h1, h2, h3 { text-wrap-style: balance; }
+p, li { text-wrap-style: pretty; }
 
 ::selection { background: var(--color-mark); color: var(--color-ink); }
 :root { accent-color: var(--color-accent); caret-color: var(--color-accent); }
@@ -53,6 +63,7 @@ a { text-underline-offset: 0.2em; }
 
 /* A highlighter stroke that wipes away when the mistake is fixed. */
 .marked {
+  overflow-wrap: anywhere;
   background: linear-gradient(var(--color-mark), var(--color-mark)) no-repeat 0 0 / 100% 100%;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
@@ -61,6 +72,68 @@ a { text-underline-offset: 0.2em; }
   transition: background-size 450ms var(--ease-out);
 }
 .marked[data-fixed="true"] { background-size: 0% 100%; }
+
+/* Crosses a line of text out. On the home page it draws itself as the line scrolls up the screen. */
+.struck {
+  background: linear-gradient(var(--color-accent), var(--color-accent)) no-repeat 0 58% / 100% 0.1em;
+}
+
+/* Scrolling drives these two, so they move only when the visitor does and can never run on their own.
+   Browsers without scroll timelines show the finished state. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .struck-on-scroll { animation: strike linear both; animation-timeline: view(); animation-range: entry 100% cover 48%; }
+    .marked-on-scroll { animation: mark linear both; animation-timeline: view(); animation-range: entry 60% cover 30%; }
+  }
+}
+@keyframes strike { from { background-size: 0 0.1em; } }
+@keyframes mark { from { background-size: 0 100%; } }
+
+/* The first look at the home page: the highlighter finds each mistake in turn. Runs once. */
+.mark-in { animation: mark 600ms var(--ease-out) backwards; animation-delay: var(--wait, 0ms); }
+/* The highlighter under very large type: a band, so it doesn't cover the line above. */
+.marked-big {
+  background: linear-gradient(var(--color-mark), var(--color-mark)) no-repeat 0 72% / 100% 0.6em;
+  animation: mark-big 600ms var(--ease-out) 250ms both;
+}
+@keyframes mark-big { from { background-size: 0 0.6em; } }
+/* A rubber stamp landing when everything is fixed. */
+.stamp { animation: stamp 320ms var(--ease-out) both; }
+@keyframes stamp { from { opacity: 0; transform: rotate(-2deg) scale(1.5); } }
+/* Something new taking the place of something else. */
+.swap-in { animation: swap-in 240ms var(--ease-out) both; animation-delay: var(--wait, 0ms); }
+@keyframes swap-in { from { opacity: 0; transform: translateY(6px); } }
+
+/* Questions such as "Delete this?" rise into place, and leave at once when answered. */
+dialog[open] {
+  transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
+  @starting-style { opacity: 0; transform: translateY(8px) scale(0.97); }
+}
+dialog[open]::backdrop {
+  transition: opacity 200ms var(--ease-out);
+  @starting-style { opacity: 0; }
+}
+
+/* Long text: privacy, terms and accessibility. */
+.legal h2 { margin: 2.25em 0 0.5em; font-size: 1.375rem; line-height: 1.25; font-weight: 700; }
+.legal h2:first-child { margin-top: 0; }
+.legal p, .legal ul { margin-bottom: 1em; }
+.legal ul { list-style: disc; padding-left: 1.4em; }
+.legal li { margin-bottom: 0.5em; }
+.legal li::marker { color: var(--color-accent); }
+.legal a { color: var(--color-accent-ink); text-decoration: underline; overflow-wrap: anywhere; }
+
+/* Tear-off tabs under the example email. Each one lifts like a paper strip. */
+.tab { transition: background-color 150ms, translate 220ms var(--ease-out); }
+@media (hover: hover) { .tab:hover { background: var(--color-accent-soft); translate: 0 4px; } }
+.tab[aria-pressed="true"] { background: var(--color-accent); }
+
+/* Questions open smoothly where the browser can animate to an unknown height. */
+.faq details { interpolate-size: allow-keywords; }
+.faq details::details-content { height: 0; overflow: clip; transition: height 260ms var(--ease-out), content-visibility 260ms allow-discrete; }
+.faq details[open]::details-content { height: auto; }
+.faq summary { list-style: none; }
+.faq summary::-webkit-details-marker { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

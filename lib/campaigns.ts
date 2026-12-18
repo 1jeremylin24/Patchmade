@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { templateSchema } from "@/lib/template-schema";
 import type { Supabase } from "@/lib/workspace";
 
 const campaignSchema = z.object({
@@ -32,6 +33,29 @@ export async function getCampaigns(supabase: Supabase, org: string): Promise<Cam
   const { data, error } = await supabase.rpc("list_campaigns", { p_org: org });
   if (error) throw new Error("We couldn't load your campaigns. Please try again.");
   return z.array(campaignSchema).parse(data);
+}
+
+const contentSchema = templateSchema
+  .pick({ subject: true, preheader: true, blocks: true })
+  .extend({ sender_name: z.string(), postal_address: z.string() });
+
+/**
+ * The email exactly as it was approved. Editing the template later doesn't change it.
+ * Null when it can't be loaded: it's a preview, and must never take the Undo button down with it.
+ */
+export async function getCampaignContent(
+  supabase: Supabase,
+  org: string,
+  id: string,
+): Promise<z.infer<typeof contentSchema> | null> {
+  const { data, error } = await supabase
+    .from("campaigns")
+    .select("subject,preheader,blocks,sender_name,postal_address")
+    .eq("org_id", org)
+    .eq("id", id)
+    .maybeSingle();
+  if (error) console.error("Loading a campaign's email failed:", error.code);
+  return contentSchema.safeParse(data).data ?? null;
 }
 
 const recipientSchema = z.object({
