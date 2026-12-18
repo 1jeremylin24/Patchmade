@@ -1,6 +1,6 @@
 # Patchmade design
 
-A club flyer on a clean page: white, one bright orange, dark ink. The home page is loud and made to be played with. The app is laid out like software people already know, with the same orange at the moments that matter: what to do next, and before and after a send.
+Every mistake gets patched. The home page is dark ink lit by one bright orange, loud and made to be played with: it catches mistakes while you move, the way the product does. The app is laid out like software people already know and keeps its calm light look, with the same orange at the moments that matter: what to do next, and before and after a send. (The app has not been restyled to match the home page yet.)
 
 Colors, fonts and easing are tokens in `app/globals.css`. Use the tokens, never raw values.
 
@@ -15,6 +15,7 @@ Colors, fonts and easing are tokens in `app/globals.css`. Use the tokens, never 
 | `ink` / `muted` / `line` | Text, secondary text, dividers |
 | `paper` / `wash` | Page, and quiet panels such as the sidebar |
 | `mark` `#ffe066` | Highlighter. Means one thing: "look here". Never decoration. Use the `.marked` class |
+| `patched` `#34d27b` | Dark grounds only: a mistake that was caught and fixed (the live dot, the patched tiles). Never body text on white; use `ok` there |
 | `ok` / `bad` | Success and errors, always with words or an icon beside them |
 
 One main (orange) button per screen. Everything else is `secondary`, or `quiet` when it repeats on every row.
@@ -38,7 +39,7 @@ A P with a check mark cut out of it, in `components/logo.tsx`. It takes the colo
 
 ## Motion
 
-Every animation answers something the visitor did, or explains a change. All of it is CSS in `app/globals.css`.
+Two kinds. The calm kind answers something the visitor did, or explains a change, and is CSS in `app/globals.css`. The flashy kind is the home page's showpiece layer and is allowed to move by itself, but only inside the limits listed under "The showpiece layer" below.
 
 | Class | Use |
 | --- | --- |
@@ -52,11 +53,32 @@ Every animation answers something the visitor did, or explains a change. All of 
 | `.story`, `.s-*` | The one big moment on the home page: a pinned scene the scrollbar plays, from messy spreadsheet to sent and taken back. Built from the real import check, never a drawing. Only where scroll-driven animation works and motion is allowed; everywhere else it is a still picture of the finished check. It is picture only (`aria-hidden`), so the steps beside it must say everything it shows |
 | `.site-header` | A thin edge appears under the sticky header once the page has moved |
 
-Nothing loops. Nothing moves in menus, lists or anything used many times a day. Everything stops for people who ask for reduced motion, and the page must make sense without it.
+Nothing moves in menus, lists or anything used many times a day, and the app stays still. The calm kind never loops.
+
+### The showpiece layer (home page only)
+
+| Piece | What it does | Where |
+| --- | --- | --- |
+| `PatchField` | A quilt of tiles behind the hero and the closing section. Tiles swell near the pointer; now and then one flares yellow (a caught mistake) and is patched green with a stitched edge and a check; a click sends a ripple of patches. Hand-written canvas, no library | `components/patch-field.tsx` |
+| `ScrambleWord` | One word (`mistakes`, `mistake`) falls into typos and corrects itself under a highlighter underline, on load or when scrolled into view, and again on hover | `components/scramble-word.tsx` |
+| `TiltCard` | The example email tips toward the mouse with a light that follows it. Mouse only. Never add `transform-style: preserve-3d`: it breaks clicks on the tabs along the card's bottom edge | `components/tilt-card.tsx` |
+| `GlowLayer` | A soft orange light follows the mouse across a dark section | `components/glow-layer.tsx` |
+| `Magnetic` | A main button leans toward a nearby mouse | `components/magnetic.tsx` |
+| `ApologyTicker` | Two lanes of the apology lines scroll past, the second as outlines. Pauses on hover | `components/apology-ticker.tsx` |
+
+Limits that keep it honest and usable:
+
+- Decorative only: canvas and tickers are `aria-hidden`, and each piece of copy exists once as real text for screen readers and search.
+- Real text is in the page from the first paint. Effects never hide it, and the scrambled word is typed correctly in the HTML.
+- **Anything that moves by itself for more than five seconds can be paused.** `MotionToggle` ("Pause animations") sets `data-motion="off"` on the page; the canvas, ticker, word effect and live dot all honour it. It is not saved anywhere.
+- Everything stops under reduced motion; the canvas draws one still frame.
+- Loops run only while on screen and in a visible tab. Pointer effects are for a mouse; touch and pen get none of them.
+- Gradients are allowed only as light (pointer glow, a fade to the next section), never as a flat decorative fill or on text.
 
 ## Rules
 
 - Works from 360px wide and by keyboard alone. Touch targets are 44px. WCAG 2.2 AA.
 - Show the real product, not a drawing of it. The home page example runs the app's own checks.
 - Plain words. Say what is wrong and what to do about it.
-- No gradients, no rows of three matching cards, no stock photos.
+- No rows of three matching cards, no stock photos, no gradient text.
+- On dark grounds, text is white or `white/80` at the lightest, and the orange headline word is `accent` (6:1 on ink).

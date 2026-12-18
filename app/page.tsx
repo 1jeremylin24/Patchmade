@@ -2,7 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { buttonStyles } from "@/components/button";
 import { Icon } from "@/components/icons";
+import { ApologyTicker } from "@/components/apology-ticker";
+import { GlowLayer } from "@/components/glow-layer";
 import { HomeStory, type StoryRow } from "@/components/home-story";
+import { Magnetic } from "@/components/magnetic";
+import { MotionToggle } from "@/components/motion-toggle";
+import { PatchField } from "@/components/patch-field";
+import { ScrambleWord } from "@/components/scramble-word";
+import { TiltCard } from "@/components/tilt-card";
 import { Logo } from "@/components/logo";
 import { SiteFooter } from "@/components/site-footer";
 import { guessColumns, parseCsv, reviewRows } from "@/lib/contact-import";
@@ -126,7 +133,7 @@ export default function HomePage() {
 
   return (
     <>
-      <header className="site-header sticky top-0 z-20 border-b border-line bg-white">
+      <header className="site-header sticky top-0 z-30 border-b border-white/10 bg-ink text-white">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 sm:px-8">
           <Logo />
           <nav aria-label="Site" className="flex items-center gap-x-7 whitespace-nowrap text-base font-semibold">
@@ -148,52 +155,63 @@ export default function HomePage() {
 
       <main id="main">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: structuredData() }} />
-        <section className="bg-accent">
-          <div className="mx-auto max-w-7xl px-4 pt-10 pb-14 sm:px-8 sm:pt-14 lg:pb-20">
-            <div className="grid grid-cols-1 items-end gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-              <h1 className="rise-title font-display text-[clamp(min(2.75rem,21vw),7.2vw,6rem)] leading-[0.95] font-bold tracking-[-0.035em]">
-                Email your club without the mistakes
-              </h1>
-              <div className="rise" style={{ "--wait": "140ms" } as React.CSSProperties}>
-                <p className="text-lg leading-relaxed sm:text-xl">
-                  There are three mistakes in the email below. Patchmade found them before anyone else could. Fix them,
-                  and click a name to see what that person gets.
-                </p>
-                <p className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
-                  <Link href={main.href} className={`group ${buttonStyles.onAccent}`}>
+        <section className="relative isolate overflow-hidden bg-ink text-white">
+          <div className="hero-field absolute inset-0 -z-10">
+            <PatchField />
+          </div>
+          <GlowLayer />
+          <div className="relative mx-auto max-w-7xl px-4 pt-10 pb-16 sm:px-8 sm:pt-16 lg:pb-24">
+            <p className="rise inline-flex items-center gap-2.5 rounded-full border border-white/20 bg-white/5 px-4 py-2 text-sm font-semibold">
+              <span className="live-dot relative size-2.5 rounded-full bg-patched" aria-hidden="true" />
+              {DEMO_OPEN ? "The demo is open" : "The demo opens soon"}
+            </p>
+            <h1 className="rise-title mt-6 max-w-5xl font-display text-[clamp(2.75rem,9.4vw,8.25rem)] leading-[0.92] font-bold tracking-[-0.04em]">
+              Email your club without the <ScrambleWord word="mistakes" className="text-accent" />
+            </h1>
+            <div className="rise mt-8 max-w-2xl" style={{ "--wait": "140ms" } as React.CSSProperties}>
+              <p className="text-lg leading-relaxed text-white/85 sm:text-xl">
+                There are three mistakes in the email below. Patchmade found them before anyone else could. Fix them,
+                and click a name to see what that person gets.
+              </p>
+              <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-3">
+                <Magnetic>
+                  <Link href={main.href} className={`group ${buttonStyles.primary} min-h-13 px-7 text-lg`}>
                     {main.label}
                     <Icon name="arrow" className="size-5 transition-transform duration-200 ease-out group-hover:translate-x-1" />
                   </Link>
-                  <span>{DEMO_OPEN ? "No account needed. It can't send email yet." : "In development. It can't send email yet."}</span>
-                </p>
+                </Magnetic>
+                <a
+                  href="#story"
+                  className="inline-flex min-h-13 items-center rounded-md border border-white/35 px-6 text-lg font-bold transition-colors duration-150 hover:bg-white hover:text-ink active:scale-[0.97]"
+                >
+                  See how it works
+                </a>
+              </div>
+              <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-white/80">
+                <span>{DEMO_OPEN ? "No account needed. It can't send email yet." : "In development. It can't send email yet."}</span>
+                <MotionToggle />
               </div>
             </div>
-            <div className="rise mt-9 sm:mt-12" style={{ "--wait": "300ms" } as React.CSSProperties}>
-              <TryTheCheck
-                next={
-                  DEMO_OPEN && (
-                    <Link href="/demo" className={buttonStyles.primary}>
-                      Now try a whole list
-                    </Link>
-                  )
-                }
-              />
+            <div className="rise mt-12 sm:mt-16" style={{ "--wait": "300ms" } as React.CSSProperties}>
+              <TiltCard>
+                <TryTheCheck
+                  next={
+                    DEMO_OPEN && (
+                      <Link href="/demo" className={buttonStyles.primary}>
+                        Now try a whole list
+                      </Link>
+                    )
+                  }
+                />
+              </TiltCard>
             </div>
           </div>
         </section>
 
-        <section aria-labelledby="sorry-title" className="mx-auto max-w-7xl px-4 py-20 sm:px-8 lg:py-32">
-          <h2 id="sorry-title" className="max-w-2xl text-xl leading-relaxed sm:text-2xl">
-            Nobody remembers the email that went out right. Here are five you won&apos;t have to write:
-          </h2>
-          <ul className="mt-8 font-display text-[clamp(2.1rem,7.4vw,6rem)] leading-[1.14] font-bold tracking-[-0.03em]">
-            {apologies.map((apology) => (
-              <li key={apology}>
-                <span className="struck struck-on-scroll box-decoration-slice">{apology}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <ApologyTicker
+          intro="Nobody remembers the email that went out right. Here are five you won't have to write:"
+          lines={apologies}
+        />
 
         <HomeStory rows={storyRows()} />
 
@@ -249,7 +267,8 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section id="undo" aria-labelledby="undo-title" className="scroll-mt-16 bg-ink text-white">
+        <section id="undo" aria-labelledby="undo-title" className="relative scroll-mt-16 overflow-hidden bg-ink text-white">
+          <GlowLayer />
           <div className="mx-auto grid grid-cols-1 max-w-7xl items-center gap-x-16 gap-y-10 px-4 py-20 sm:px-8 lg:grid-cols-2 lg:py-28">
             <div>
               <h2 id="undo-title" className={title}>
@@ -318,23 +337,35 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section aria-labelledby="start-title" className="bg-accent">
-          <div className="mx-auto max-w-7xl px-4 py-20 sm:px-8 lg:py-28">
-            <h2 id="start-title" className="settle-on-scroll max-w-4xl font-display text-[clamp(2.5rem,6.6vw,5.5rem)] leading-[0.98] font-bold tracking-[-0.035em]">
-              {DEMO_OPEN ? "Make your next mistake here" : "The demo opens here soon"}
+        <section aria-labelledby="start-title" className="relative isolate overflow-hidden bg-ink text-white">
+          <div className="hero-field absolute inset-0 -z-10">
+            <PatchField calm />
+          </div>
+          <GlowLayer />
+          <div className="relative mx-auto max-w-7xl px-4 py-24 sm:px-8 lg:py-36">
+            <h2 id="start-title" className="settle-on-scroll max-w-5xl font-display text-[clamp(2.75rem,8.4vw,7.5rem)] leading-[0.94] font-bold tracking-[-0.04em]">
+              {DEMO_OPEN ? (
+                <>
+                  Make your next <ScrambleWord word="mistake" when="view" className="text-accent" /> here
+                </>
+              ) : (
+                "The demo opens here soon"
+              )}
             </h2>
-            <p className="mt-6 max-w-xl text-lg leading-relaxed sm:text-xl">
+            <p className="mt-6 max-w-xl text-lg leading-relaxed text-white/85 sm:text-xl">
               {DEMO_OPEN
                 ? "You get a made-up garden club with made-up contacts. Import a messy list, write to everyone, send it, then take it back. No email goes out."
                 : "Until then, you can fix the example email at the top of this page."}
             </p>
-            <p className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
-              <Link href={main.href} className={`group ${buttonStyles.onAccent}`}>
-                {main.label}
-                <Icon name="arrow" className="size-5 transition-transform duration-200 ease-out group-hover:translate-x-1" />
-              </Link>
-              {DEMO_OPEN && <span>No account, no email address, no card. Deleted after 24 hours.</span>}
-            </p>
+            <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3">
+              <Magnetic>
+                <Link href={main.href} className={`group ${buttonStyles.primary} min-h-14 px-8 text-xl`}>
+                  {main.label}
+                  <Icon name="arrow" className="size-6 transition-transform duration-200 ease-out group-hover:translate-x-1" />
+                </Link>
+              </Magnetic>
+              {DEMO_OPEN && <span className="text-white/80">No account, no email address, no card. Deleted after 24 hours.</span>}
+            </div>
           </div>
         </section>
       </main>

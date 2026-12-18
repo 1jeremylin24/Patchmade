@@ -1,3 +1,4 @@
+import { GlowLayer } from "@/components/glow-layer";
 import { Icon } from "@/components/icons";
 
 export type StoryRow = {
@@ -29,7 +30,8 @@ export function HomeStory({ rows }: { rows: StoryRow[] }): React.JSX.Element {
   const leftOff = rows.length - going;
 
   return (
-    <section id="story" aria-labelledby="story-title" className="story bg-accent-soft">
+    <section id="story" aria-labelledby="story-title" className="story relative bg-ink text-white">
+      <GlowLayer />
       <div className="story-track">
         <div className="story-pin">
           <div className="mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-x-16 gap-y-6 px-4 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">

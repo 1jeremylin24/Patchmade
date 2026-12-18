@@ -45,6 +45,18 @@ test("the story walks through one send, and without motion it is a still picture
   await expect(story.getByText("Good to go")).toBeVisible();
 });
 
+test("the flashy layer keeps the real headline and can be paused", async ({ page }) => {
+  await page.goto("/");
+  // The word falls into typos for a moment, but the page's real words never change.
+  await expect(page.getByRole("heading", { level: 1, name: "Email your club without the mistakes" })).toBeVisible();
+  const toggle = page.getByRole("button", { name: "Pause animations" }).first();
+  await toggle.click();
+  await expect(page.locator("html")).toHaveAttribute("data-motion", "off");
+  await expect(page.getByRole("button", { name: "Play animations" }).first()).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Play animations" }).first().click();
+  await expect(page.locator("html")).not.toHaveAttribute("data-motion", "off");
+});
+
 test("visitors can fix the example email with the keyboard alone", async ({ page }) => {
   await page.goto("/");
   const status = page.getByRole("main").getByRole("status");

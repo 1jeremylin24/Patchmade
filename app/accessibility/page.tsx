@@ -11,7 +11,7 @@ export default function AccessibilityPage() {
   return (
     <LegalPage
       title="Accessibility"
-      updated="December 12, 2026"
+      updated="December 17, 2026"
       summary={
         <p>
           Everyone should be able to use Patchmade. If something gets in your way, write to <ContactLink /> and tell us
@@ -31,6 +31,10 @@ export default function AccessibilityPage() {
         <li>Text is set in Atkinson Hyperlegible, a typeface designed by the Braille Institute for easier reading.</li>
         <li>Color is never the only sign that something is right or wrong.</li>
         <li>Pages work at 360 pixels wide, and animations stop if your device asks for reduced motion.</li>
+        <li>
+          The home page has a moving background and a scrolling banner. A button labelled &ldquo;Pause animations&rdquo;
+          stops them, and it forgets your choice when you leave the page.
+        </li>
       </ul>
 
       <h2>How we test</h2>

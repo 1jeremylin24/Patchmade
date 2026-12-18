@@ -17,6 +17,7 @@
   --color-accent-soft: #ffeadf; /* pale orange behind dark text */
   --color-accent-ink: #b83a00; /* links and small orange text on white: 5.8:1 */
   --color-mark: #ffe066;       /* highlighter, always under ink text */
+  --color-patched: #34d27b;    /* "patched": a mistake that was caught and fixed, on dark grounds. Never body text on white */
   --color-ok: #17663a;
   --color-bad: #a3123b;        /* errors. Leans pink so it can't be mistaken for the brand orange */
 
@@ -143,8 +144,8 @@ a { text-underline-offset: 0.2em; }
 .story { overflow-x: clip; }
 .story-steps { display: grid; gap: 1.25rem; }
 .story-paper {
-  position: relative; border-radius: 0.75rem; background: #fff; border: 1px solid var(--color-line);
-  box-shadow: 0 28px 60px -24px rgb(70 20 0 / 0.45); padding: 0.75rem 0.75rem 0;
+  position: relative; border-radius: 0.75rem; background: #fff; color: var(--color-ink); border: 1px solid var(--color-line);
+  box-shadow: 0 44px 120px -36px rgb(255 92 28 / 0.55); padding: 0.75rem 0.75rem 0;
 }
 .story-file {
   display: flex; align-items: center; gap: 0.5rem; padding: 0.25rem 0.5rem 0.75rem;
@@ -247,6 +248,81 @@ a { text-underline-offset: 0.2em; }
 @keyframes s-stamp { 0%, 66% { opacity: 0; transform: scale(1.7); } 72%, 88% { opacity: 1; transform: none; } 92%, 100% { opacity: 0; } }
 @keyframes s-send1 { 0%, 76% { opacity: 0; } 80%, 90% { opacity: 1; } 93%, 100% { opacity: 0; } }
 @keyframes s-send2 { 0%, 93% { opacity: 0; } 97%, 100% { opacity: 1; } }
+
+/* ---- Living patchwork: the flashy layer ------------------------------------------------------------
+   Everything here is decoration or a response to the pointer. The page reads the same without it, it stops
+   under reduced motion, and a visible "Pause animations" button turns the looping parts off. */
+
+/* The caught word gets a highlighter underline once it has corrected itself. */
+.scribble {
+  background: linear-gradient(var(--color-mark), var(--color-mark)) no-repeat 0 94% / 0 0.09em;
+  transition: background-size 520ms var(--ease-out);
+}
+.scribble[data-caught="true"] { background-size: 100% 0.09em; }
+
+/* The hero tiles fade out toward the bottom, so the next section starts clean. */
+.hero-field { mask-image: linear-gradient(to bottom, #000 62%, transparent); }
+
+/* A card that tips toward the mouse, with a light that follows it. */
+.tilt-stage { perspective: 1400px; }
+.tilt {
+  position: relative; border-radius: 0.75rem;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 700ms var(--ease-out);
+  box-shadow: 0 44px 120px -36px rgb(255 92 28 / 0.6);
+}
+.tilt[data-live="true"] { transition: transform 90ms linear; }
+.tilt-glare {
+  position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity 300ms;
+  background: radial-gradient(520px circle at var(--gx, 50%) var(--gy, 50%), rgb(255 255 255 / 0.4), transparent 45%);
+  mix-blend-mode: soft-light;
+}
+.tilt[data-live="true"] .tilt-glare { opacity: 1; }
+
+/* A soft light that follows the mouse across a dark section. */
+.glow-layer {
+  position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 450ms;
+  background: radial-gradient(480px circle at var(--mx, 50%) var(--my, 50%), rgb(255 92 28 / 0.22), transparent 70%);
+}
+.glow-layer[data-on="true"] { opacity: 1; }
+
+.magnet-inner { transition: transform 220ms var(--ease-out); }
+
+/* The two lanes of apologies. Seamless because each lane is two identical halves sliding by one half. */
+.ticker { overflow: hidden; padding-top: 2.5rem; }
+.ticker-row { display: flex; width: max-content; animation: ticker 52s linear infinite; }
+.ticker-row[data-dir="back"] { animation-direction: reverse; animation-duration: 64s; }
+.ticker-group { display: flex; flex-shrink: 0; }
+.ticker-item {
+  display: flex; align-items: center; gap: 2.2rem; padding-right: 2.2rem; white-space: nowrap;
+  font-family: var(--font-display); font-weight: 700; letter-spacing: -0.03em; line-height: 1.22;
+  font-size: clamp(2.6rem, 6.6vw, 5.5rem);
+}
+/* The second lane is drawn as outlines, so the two read as different voices. */
+.ticker-row[data-dir="back"] .ticker-item > .struck-ink { color: transparent; -webkit-text-stroke: 2px var(--color-ink); }
+.struck-ink { background: linear-gradient(var(--color-ink), var(--color-ink)) no-repeat 0 58% / 100% 0.09em; }
+@keyframes ticker { to { transform: translateX(-50%); } }
+@media (hover: hover) { .ticker:hover .ticker-row { animation-play-state: paused; } }
+
+/* The "practice mode" dot gives off a ring, like a live light. */
+.live-dot::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: inherit; animation: ping 2.2s ease-out infinite; }
+@keyframes ping { from { transform: scale(1); opacity: 0.7; } to { transform: scale(2.8); opacity: 0; } }
+
+.motion-toggle {
+  min-height: 2.75rem; padding: 0 1rem; border: 1px solid currentColor; border-radius: 0.375rem;
+  font-size: 0.9375rem; font-weight: 700; color: inherit; cursor: pointer; transition: background-color 150ms, color 150ms;
+}
+@media (hover: hover) { .motion-toggle:hover { background: rgb(255 255 255 / 0.12); } .motion-toggle-on-accent:hover { background: rgb(23 26 36 / 0.1); } }
+.motion-toggle-on-accent { color: var(--color-ink); }
+
+/* "Pause animations": the looping parts stop; everything else still works. */
+html[data-motion="off"] .ticker-row,
+html[data-motion="off"] .live-dot::after { animation-play-state: paused; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tilt { transform: none; }
+  .tilt-glare, .glow-layer { display: none; }
+}
 
 /* Questions such as "Delete this?" rise into place, and leave at once when answered. */
 dialog[open] {
