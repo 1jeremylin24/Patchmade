@@ -33,7 +33,7 @@ export function SimplePage({ title, aside, children }: { title?: string; aside?:
             ] as const
           ).map(([href, label]) => (
             <li key={href}>
-              <Link href={href} className="inline-flex min-h-8 items-center underline decoration-ink/30 hover:decoration-ink">
+              <Link href={href} className="inline-flex min-h-11 items-center underline decoration-ink/30 hover:decoration-ink">
                 {label}
               </Link>
             </li>

@@ -195,7 +195,7 @@ a { text-underline-offset: 0.2em; }
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) and (min-height: 34rem) {
     /* The track is tall; the scene inside it sticks to the screen while the visitor scrolls through the track. */
-    .story-track { height: 380vh; view-timeline: --story block; }
+    .story-track { height: 320vh; view-timeline: --story block; }
     .story-pin { position: sticky; top: 4.25rem; height: calc(100svh - 4.25rem); padding-block: 0.75rem; display: flex; align-items: center; }
     .story-steps { position: relative; display: block; min-height: 7.25rem; }
     @media (min-width: 40rem) { .story-steps { min-height: 8.5rem; } }
@@ -210,13 +210,13 @@ a { text-underline-offset: 0.2em; }
     .story-problem { display: block; }
     .story-end, .story-problem { grid-area: 1 / 1; }
 
-    /* One shared timeline. The scene is pinned from 21% to 79% of the track; the build-in plays just before. */
+    /* One shared timeline. The track is 320vh, so the scene is pinned from 24% to 76% of it; the build-in plays just before. */
     .s-cap, .s-mark, .s-pre, .s-post, .s-skip, .s-email, .s-stamp, .s-send1, .s-send2, .s-row, .s-paper {
       animation-timeline: --story; animation-timing-function: linear; animation-fill-mode: both;
-      animation-range: cover 21% cover 79%;
+      animation-range: cover 24% cover 76%;
     }
-    .s-paper { animation-name: s-paper-in; animation-range: cover 4% cover 20%; }
-    .s-row { animation-name: s-row-in; animation-range: cover calc(8% + var(--i) * 1%) cover calc(18% + var(--i) * 1%); }
+    .s-paper { animation-name: s-paper-in; animation-range: cover 5% cover 22%; }
+    .s-row { animation-name: s-row-in; animation-range: cover calc(8% + var(--i) * 1.2%) cover calc(20% + var(--i) * 1.2%); }
     .s-cap:nth-child(1) { animation-name: cap-1; }
     .s-cap:nth-child(2) { animation-name: cap-2; }
     .s-cap:nth-child(3) { animation-name: cap-3; }
@@ -323,6 +323,37 @@ html[data-motion="off"] .live-dot::after { animation-play-state: paused; }
   .tilt { transform: none; }
   .tilt-glare, .glow-layer { display: none; }
 }
+
+/* A thin orange line along the bottom of the header fills as the page is scrolled. Drawn by scrolling, so it only
+   moves when the visitor does. */
+.site-header::before {
+  content: ""; position: absolute; inset: auto 0 -1px 0; height: 3px; z-index: 1; pointer-events: none;
+  background: var(--color-accent); transform-origin: 0 50%; transform: scaleX(0);
+}
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .site-header::before { animation: progress linear both; animation-timeline: scroll(root); }
+  }
+}
+@keyframes progress { to { transform: scaleX(1); } }
+
+/* The page's own scrollbar wears the brand color (browsers that support it). */
+html { scrollbar-color: var(--color-accent) transparent; }
+
+/* An oversized outlined wordmark closing the footer. It lights up when the mouse is over it. */
+.footer-mark {
+  overflow: hidden; padding-top: 1rem; margin-bottom: -0.05em; text-align: center; user-select: none;
+  font-family: var(--font-display); font-weight: 700; letter-spacing: -0.05em; line-height: 0.8;
+  font-size: clamp(4rem, 21vw, 19rem); color: transparent; -webkit-text-stroke: 2px rgb(255 255 255 / 0.16);
+  transition: color 400ms var(--ease-out), -webkit-text-stroke-color 400ms var(--ease-out);
+}
+@media (hover: hover) {
+  .footer-mark:hover { color: rgb(255 92 28 / 0.16); -webkit-text-stroke-color: rgb(255 92 28 / 0.7); }
+}
+
+/* The progress pills on the Start screen fill in one after another when the page opens. */
+.pill { animation: pill 520ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 90ms + 150ms); transform-origin: 0 50%; }
+@keyframes pill { from { transform: scaleX(0.25); opacity: 0; } }
 
 /* Questions such as "Delete this?" rise into place, and leave at once when answered. */
 dialog[open] {

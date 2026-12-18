@@ -36,6 +36,7 @@ Do these in order and report what happened:
 | Command | Notes |
 | --- | --- |
 | `pnpm dev` | Local dev at :3000 |
+| `E2E_PORT=3101 pnpm test:e2e` | The browser tests use port 3100 unless E2E_PORT is set. Set it when something else (for example a practice target) already uses 3100 |
 | `pnpm lint` / `pnpm typecheck` / `pnpm test` / `pnpm test:e2e` / `pnpm test:worker` | Run all five before saying work is done. The last one is needed because some bugs only appear on Cloudflare's runtime |
 | `pnpm preview` | Builds the Worker and runs it locally in workerd (:8787) |
 | `pnpm run deploy` | Deploys to Cloudflare / patchmade.app. **Must include `run`**: plain `pnpm deploy` is pnpm's own built-in command and does something else |

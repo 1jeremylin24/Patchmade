@@ -11,5 +11,5 @@ const env = {
 };
 const next = "node_modules/next/dist/bin/next";
 execSync(`node ${next} build`, { env, stdio: "inherit" });
-const server = spawn("node", [next, "start", "-p", "3100"], { env, stdio: "inherit" });
+const server = spawn("node", [next, "start", "-p", process.env.E2E_PORT ?? "3100"], { env, stdio: "inherit" });
 for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => server.kill());

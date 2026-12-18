@@ -71,22 +71,6 @@ const apologies = [
   "Why you got that three times",
 ] as const;
 
-// The real import code reading the real sample file, not a drawing of it.
-function explainSample(): { row: number; name: string; email: string; verdict: string; ok: boolean }[] {
-  const csv = parseCsv(MESSY_CONTACTS);
-  const columns = guessColumns(csv);
-  const { problems } = reviewRows(csv.rows, columns, { demo: true });
-  return csv.rows.slice(0, 7).map(({ row, cells }) => {
-    const email = cells[columns.email] ?? "";
-    const problem = problems.find((p) => p.row === row);
-    const unsubscribed = email === "ivan.petrov@example.com";
-    let verdict = "Ready";
-    if (unsubscribed) verdict = "Unsubscribed before, so this address stays off.";
-    if (problem) verdict = problem.suggestion ? `Looks mistyped. Did you mean ${problem.suggestion}?` : problem.message;
-    return { row, name: cells[0] ?? "", email, verdict, ok: !problem && !unsubscribed };
-  });
-}
-
 // Tells search engines what the page already says in words. Built from the visible questions, so it can't drift.
 // The less-than sign is escaped so no answer can close the script tag early.
 function structuredData(): string {
@@ -216,7 +200,7 @@ export default function HomePage() {
         <HomeStory rows={storyRows()} />
 
         <section id="list" aria-labelledby="list-title" className="scroll-mt-16 bg-wash">
-          <div className="mx-auto max-w-7xl px-4 py-20 sm:px-8 lg:py-28">
+          <div className="mx-auto max-w-7xl px-4 py-16 sm:px-8 lg:py-24">
             <div className="grid grid-cols-1 items-center gap-x-16 gap-y-10 lg:grid-cols-2">
               <div>
                 <h2 id="list-title" className={title}>
@@ -231,45 +215,12 @@ export default function HomePage() {
                 <TryAnAddress />
               </div>
             </div>
-
-            <h3 className="mt-16 text-2xl font-bold sm:mt-20">The same check on a whole spreadsheet</h3>
-            <div className="relative mt-5 overflow-hidden rounded-xl border border-line bg-white">
-                <table className="w-full text-left">
-                  <caption className="sr-only">A sample contact list with an explanation beside each row</caption>
-                  <thead className="bg-wash text-sm max-lg:sr-only">
-                    <tr>
-                      <th scope="col" className="w-16 py-3 pl-5 font-semibold">Row</th>
-                      <th scope="col" className="w-32 py-3 pr-4 font-semibold">Name</th>
-                      <th scope="col" className="py-3 pr-4 font-semibold">Email in the file</th>
-                      <th scope="col" className="w-[46%] py-3 pr-5 font-semibold">What Patchmade tells you</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-line">
-                    {explainSample().map(({ row, name, email, verdict, ok }) => (
-                      <tr key={row} className="max-lg:grid max-lg:grid-cols-[2.5rem_minmax(0,1fr)] max-lg:px-4 max-lg:py-4">
-                        <td className="py-3.5 pl-5 text-muted tabular-nums max-lg:row-span-3 max-lg:p-0">{row}</td>
-                        <th scope="row" className="py-3.5 pr-4 font-semibold max-lg:p-0">{name}</th>
-                        <td className="py-3.5 pr-4 break-all max-lg:p-0">{email || <span className="text-muted">(blank)</span>}</td>
-                        <td className="py-3.5 pr-5 max-lg:px-0 max-lg:pt-2 max-lg:pb-0">
-                          {ok ? (
-                            <span className="flex items-center gap-2 text-ok">
-                              <Icon name="check" /> {verdict}
-                            </span>
-                          ) : (
-                            <span className="marked marked-on-scroll wrap-anywhere">{verdict}</span>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-            </div>
           </div>
         </section>
 
         <section id="undo" aria-labelledby="undo-title" className="relative scroll-mt-16 overflow-hidden bg-ink text-white">
           <GlowLayer />
-          <div className="mx-auto grid grid-cols-1 max-w-7xl items-center gap-x-16 gap-y-10 px-4 py-20 sm:px-8 lg:grid-cols-2 lg:py-28">
+          <div className="mx-auto grid grid-cols-1 max-w-7xl items-center gap-x-16 gap-y-10 px-4 py-16 sm:px-8 lg:grid-cols-2 lg:py-24">
             <div>
               <h2 id="undo-title" className={title}>
                 Five minutes to take it back

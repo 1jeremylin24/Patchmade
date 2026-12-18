@@ -1,8 +1,7 @@
 import { LogoMark } from "@/components/logo";
-import { MotionToggle } from "@/components/motion-toggle";
 
 // The follow-up emails nobody wants to write, scrolling past in two lanes. The copy exists once for screen
-// readers (a list); the moving rows are duplicates, hidden from them. It pauses on hover and with the page toggle.
+// readers (a list); the moving rows are duplicates, hidden from them. It pauses on hover, and with the one "Pause animations" button in the hero.
 export function ApologyTicker({ intro, lines }: { intro: string; lines: readonly string[] }): React.JSX.Element {
   const lane = (label: string): React.JSX.Element => (
     <div className="ticker-group" aria-hidden="true" data-lane={label}>
@@ -33,9 +32,7 @@ export function ApologyTicker({ intro, lines }: { intro: string; lines: readonly
         {lane("c")}
         {lane("d")}
       </div>
-      <div className="mx-auto flex max-w-7xl justify-end px-4 pb-4 sm:px-8">
-        <MotionToggle className="motion-toggle-on-accent" />
-      </div>
+      <div className="h-5" aria-hidden="true" />
     </section>
   );
 }

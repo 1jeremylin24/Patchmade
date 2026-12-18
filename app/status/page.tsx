@@ -53,7 +53,7 @@ export default async function StatusPage() {
     <SimplePage title="System status">
       <p className="mt-4 text-lg text-muted">Checks, right now, that the website can reach its database.</p>
       <section aria-labelledby="db" className="mt-8 border-y border-line py-6">
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <h2 id="db" className="text-xl font-bold">
             Database
           </h2>

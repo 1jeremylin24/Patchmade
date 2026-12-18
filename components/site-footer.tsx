@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Logo } from "@/components/logo";
 import { CONTACT_EMAIL, REPO_URL } from "@/lib/site";
 
-const link = "inline-flex min-h-8 items-center underline decoration-white/40 hover:decoration-white";
+const link = "inline-flex min-h-11 items-center underline decoration-white/40 hover:decoration-white";
 
 export function SiteFooter() {
   return (
@@ -53,6 +53,9 @@ export function SiteFooter() {
             </li>
           </ul>
         </nav>
+      </div>
+      <div aria-hidden="true" className="footer-mark">
+        patchmade
       </div>
     </footer>
   );

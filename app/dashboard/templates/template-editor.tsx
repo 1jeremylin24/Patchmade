@@ -282,6 +282,9 @@ export function TemplateEditor({ id, initial, sender, canEdit }: Props) {
           <p className="mt-4 text-sm break-words">
             <span className="text-muted">Subject:</span> {email.subject || "(none yet)"}
           </p>
+          {items.length === 0 && (
+            <p className="mt-2 text-sm text-muted">Add a heading or some text on the left, and your email appears here.</p>
+          )}
           {view === "text" ? (
             <pre
               tabIndex={0}
@@ -358,7 +361,7 @@ function Choice<T extends string>({ legend, name, options, value, onChange }: Ch
         {(Object.keys(options) as T[]).map((option) => (
           <label
             key={option}
-            className="relative flex min-h-10 cursor-pointer items-center rounded-md px-3.5 font-semibold transition-[background-color,color] duration-150 hover:bg-ink/8 has-checked:bg-ink has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
+            className="relative flex min-h-11 cursor-pointer items-center rounded-md px-3.5 font-semibold transition-[background-color,color] duration-150 hover:bg-ink/8 has-checked:bg-ink has-checked:text-white has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
           >
             <input
               type="radio"

@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { buttonStyles } from "@/components/button";
+import { GlowLayer } from "@/components/glow-layer";
 import { Icon } from "@/components/icons";
+import { PatchField } from "@/components/patch-field";
 import { getCampaigns, STATUS } from "@/lib/campaigns";
 import { getLists, searchContacts } from "@/lib/contacts";
 import { plainSubject } from "@/lib/email";
@@ -68,23 +70,31 @@ export default async function StartPage() {
 
   return (
     <>
-      <section className="rounded-xl bg-accent p-6 sm:p-10">
-        <h1 className="max-w-2xl font-display text-[min(2.25rem,12.5vw)] leading-[1.05] font-bold tracking-tight sm:text-6xl">
+      <section className="relative isolate overflow-hidden rounded-xl bg-ink p-6 text-white sm:p-10">
+        <div className="hero-field absolute inset-0 -z-10">
+          <PatchField calm />
+        </div>
+        <GlowLayer />
+        <h1 className="relative max-w-2xl font-display text-[min(2.25rem,12.5vw)] leading-[1.05] font-bold tracking-tight sm:text-6xl">
           {next ? (done === 1 ? "Send your first campaign" : "Keep going") : "That's the whole thing"}
         </h1>
-        <p className="mt-3 max-w-xl text-lg leading-relaxed">
+        <p className="relative mt-3 max-w-xl text-lg leading-relaxed text-white/85">
           {next
             ? `Next: ${next.title.toLowerCase()}. ${next.detail}`
             : "You imported a list, wrote an email, sent it and read the report. Try breaking something now."}
         </p>
-        <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-4">
-          <Link href={next?.href ?? "/dashboard/contacts/import"} className={buttonStyles.onAccent}>
+        <div className="relative mt-6 flex flex-wrap items-center gap-x-6 gap-y-4">
+          <Link href={next?.href ?? "/dashboard/contacts/import"} className={buttonStyles.primary}>
             {next?.action ?? "Import another list"}
           </Link>
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 font-semibold">
             <span aria-hidden="true" className="flex flex-wrap gap-1.5">
-              {steps.map((step) => (
-                <span key={step.title} className={`h-3 w-7 rounded-full border-2 border-ink ${step.done ? "bg-ink" : ""}`} />
+              {steps.map((step, i) => (
+                <span
+                  key={step.title}
+                  style={{ "--i": i } as React.CSSProperties}
+                  className={`pill h-3 w-7 rounded-full border-2 ${step.done ? "border-patched bg-patched" : "border-white/60"}`}
+                />
               ))}
             </span>
             {done} of {steps.length} done

@@ -115,7 +115,7 @@ export default async function ContactsPage({ searchParams }: Props) {
                 {(c.first_name || c.last_name) && <p className="break-all">{c.email}</p>}
                 <p className="text-sm break-words text-muted">
                   {CONSENT_SOURCES[c.consent_source]}
-                  {c.consent_note && `: ${c.consent_note}`}
+                  {c.consent_note && ` · ${c.consent_note}`}
                 </p>
                 {c.blocked_reason && (
                   <p className="mt-1 font-semibold">

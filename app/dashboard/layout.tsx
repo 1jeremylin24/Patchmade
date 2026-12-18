@@ -13,12 +13,12 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[15rem_minmax(0,1fr)]">
-      <aside className="border-b border-line bg-wash px-4 py-2.5 md:border-r md:border-b-0 md:pt-4">
+      <aside className="border-b border-white/10 bg-ink px-4 py-2.5 text-white md:border-r md:border-b-0 md:pt-4">
         <div className="max-md:flex max-md:flex-wrap max-md:items-center max-md:justify-between max-md:gap-x-4 md:sticky md:top-5">
           <Link href="/" aria-label="Patchmade home" className="inline-block shrink-0 py-1 md:px-2">
             <Logo />
           </Link>
-          <p className="min-w-0 truncate text-sm max-md:grow max-md:basis-24 max-md:text-right font-semibold text-muted md:mt-5 md:mb-5 md:px-3 md:text-base md:break-words md:whitespace-normal">{workspace.name}</p>
+          <p className="min-w-0 truncate text-sm max-md:grow max-md:basis-24 max-md:text-right font-semibold text-white/70 md:mt-5 md:mb-5 md:px-3 md:text-base md:break-words md:whitespace-normal">{workspace.name}</p>
           <DashboardNav />
         </div>
       </aside>
@@ -32,7 +32,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
             {/* Guests can't get back in after signing out, so only people with an account see this. */}
             {!workspace.expires_at && (
               <form action={signOut}>
-                <button type="submit" className="min-h-8 cursor-pointer font-semibold underline">
+                <button type="submit" className="min-h-11 cursor-pointer font-semibold underline">
                   Sign out
                 </button>
               </form>
