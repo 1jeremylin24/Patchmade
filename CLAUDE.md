@@ -11,8 +11,8 @@ It is a **class project**: keep code simple and readable, and add comments where
 - **The demo is open on the live site** and uses the live Supabase project.
 - **`NEXT_PUBLIC_DEMO_OPEN=true` in `.env.local` at build time opens the demo.** Deploying from a computer without it closes the demo.
 - **There is no separate test project** (the user's free Supabase projects are used up).
-- **Migrations 0001 to 0006 have been run on the live project. Never edit them**; add a new file instead.
-- **`0007_skip_wait.sql` has not been run on the live project yet.** Without it, the demo's "Skip the wait" button says it couldn't skip. Everything else works.
+- **Migrations 0001 to 0007 have been run on the live project. Never edit them**; add a new file instead.
+- **`0008_signups.sql` (the sign-up page) has not been run on the live project yet.** The code is safe without it: the "Sign-up page" link on Contacts only appears once the database has the functions, and a sign-up address says it doesn't work. Paste the file into the Supabase SQL Editor to switch the feature on. A sign-up never becomes a contact by itself; someone on the team approves it (Patchmade can't email an address to check it).
 - **Sending is simulated** by `private.process_campaigns()` in SQL. There is no email provider and no key for one. Keep it that way until Part B of the plan.
 - **The plan** is `research/plan/Patchmade build plan.md`, and the user's own to-do list is `research/plan/Your manual steps.md`. Both are private and exist only on the user's computer.
 

@@ -12,7 +12,7 @@ export default function PrivacyPage() {
   return (
     <LegalPage
       title="Privacy"
-      updated="December 12, 2026"
+      updated="December 17, 2026"
       summary={
         <p>
           We don&apos;t sell or share your information for advertising, and there are no ads or analytics here. The demo
@@ -53,6 +53,16 @@ export default function PrivacyPage() {
       <p>
         If you add an image to a template, your browser loads it from the website it lives on, and that website can see
         your IP address.
+      </p>
+
+      <h2>When you ask to join a list</h2>
+      <p>
+        A workspace can have a public sign-up page. If you use one, you give an email address and, if you want, your
+        first and last name. Only people in that workspace can see them. Someone there decides whether to add you, and
+        until they do, you are not on any list. Today every workspace is a practice one, so please use an example.com,
+        example.org or example.net address, and these requests are deleted with the workspace after 24 hours. Patchmade
+        can&apos;t send email, so nothing is sent to you. The page holds a hidden field that only programs fill in, to
+        keep bots out; it collects nothing from you.
       </p>
 
       <h2>When you sign in as a presenter</h2>

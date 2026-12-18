@@ -6,6 +6,7 @@ import { buttonStyles } from "@/components/button";
 import { PageHeader } from "@/components/page-header";
 import { CONSENT_SOURCES } from "@/lib/consent";
 import { getLists, PAGE_SIZE, searchContacts, type Contact } from "@/lib/contacts";
+import { listSignupRequests } from "@/lib/signups";
 import { requireWorkspace } from "@/lib/workspace";
 import { ContactActions } from "./contact-actions";
 import { ContactSearch } from "./contact-search";
@@ -37,9 +38,10 @@ function initials({ first_name, last_name, email }: Contact): string {
 export default async function ContactsPage({ searchParams }: Props) {
   const { q, list, page } = paramsSchema.parse(await searchParams);
   const { supabase, workspace } = await requireWorkspace();
-  const [contacts, lists] = await Promise.all([
+  const [contacts, lists, waiting] = await Promise.all([
     searchContacts(supabase, workspace.id, { search: q, list, limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE }),
     getLists(supabase, workspace.id),
+    listSignupRequests(supabase, workspace.id), // null until the sign-up migration has been run
   ]);
 
   const link = (target: number): string => {
@@ -65,6 +67,12 @@ export default async function ContactsPage({ searchParams }: Props) {
           {canEdit && (
             <Link href="/dashboard/contacts/import" className={buttonStyles.primary}>
               Import contacts
+            </Link>
+          )}
+          {waiting !== null && (
+            <Link href="/dashboard/contacts/signups" className={buttonStyles.secondary}>
+              Sign-up page
+              {waiting.length > 0 && <span className="rounded-full bg-accent px-2 text-sm">{waiting.length} waiting</span>}
             </Link>
           )}
           {/* A plain link, because this downloads a file instead of opening a page. */}

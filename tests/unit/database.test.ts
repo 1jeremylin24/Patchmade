@@ -46,8 +46,8 @@ describe("company separation", () => {
       "select relname, relrowsecurity from pg_class where relnamespace = 'public'::regnamespace and relkind in ('r', 'p')",
     );
     expect(rows.filter((r) => !r.relrowsecurity)).toEqual([]);
-    // Campaign tables are covered in campaigns-database.test.ts.
-    const others = ["health", "campaigns", "campaign_recipients"];
+    // Campaign tables are covered in campaigns-database.test.ts, sign-up requests in signups-database.test.ts.
+    const others = ["health", "campaigns", "campaign_recipients", "signup_requests"];
     expect(rows.map((r) => r.relname).sort()).toEqual([...tables, ...others].sort());
   });
 
@@ -96,12 +96,17 @@ describe("company separation", () => {
     await expect(as(bob, importSql, [aliceOrg, "List", people("x@example.com")])).rejects.toThrow(/cannot import/);
   });
 
-  test("visitors who are not signed in can only unsubscribe", async () => {
+  test("visitors who are not signed in can only unsubscribe or ask to join a list", async () => {
     const { rows } = await db.query(
       `select p.proname from pg_proc p where p.pronamespace = 'public'::regnamespace
        and has_function_privilege('anon', p.oid, 'execute') order by 1`,
     );
-    expect(rows).toEqual([{ proname: "unsubscribe" }, { proname: "unsubscribe_details" }]);
+    expect(rows).toEqual([
+      { proname: "request_signup" },
+      { proname: "signup_page_details" },
+      { proname: "unsubscribe" },
+      { proname: "unsubscribe_details" },
+    ]);
   });
 });
 
