@@ -6,12 +6,16 @@ import { Logo } from "@/components/logo";
 import { SiteFooter } from "@/components/site-footer";
 import { guessColumns, parseCsv, reviewRows } from "@/lib/contact-import";
 import { MESSY_CONTACTS } from "@/lib/sample-contacts";
-import { DEMO_OPEN } from "@/lib/site";
+import { DEMO_OPEN, SITE_URL } from "@/lib/site";
 import { TryAnAddress } from "./home/try-an-address";
 import { TryTheCheck } from "./home/try-the-check";
 import { TryUndo } from "./home/try-undo";
 
-export const metadata: Metadata = { alternates: { canonical: "/" } };
+export const metadata: Metadata = {
+  description:
+    "Check your contact list and email for mistakes before you send, then undo within five minutes. A class project for clubs. It can't send real email yet.",
+  alternates: { canonical: "/" },
+};
 
 // Keep this honest. "Built" means it works in the demo. Move something here only once it does.
 const built = [
@@ -75,13 +79,32 @@ function explainSample(): { row: number; name: string; email: string; verdict: s
   });
 }
 
+// Tells search engines what the page already says in words. Built from the visible questions, so it can't drift.
+// The less-than sign is escaped so no answer can close the script tag early.
+function structuredData(): string {
+  return JSON.stringify({
+    "@context": "https://schema.org",
+    "@graph": [
+      { "@type": "WebSite", name: "Patchmade", url: SITE_URL },
+      {
+        "@type": "FAQPage",
+        mainEntity: questions.map(([name, text]) => ({
+          "@type": "Question",
+          name,
+          acceptedAnswer: { "@type": "Answer", text },
+        })),
+      },
+    ],
+  }).replace(/</g, "\\u003c");
+}
+
 export default function HomePage() {
   const main = DEMO_OPEN ? { href: "/demo", label: "Try the demo" } : { href: "#try", label: "Fix this email" };
-  const title = "font-display text-[min(2.25rem,12.5vw)] leading-[1.05] font-bold tracking-tight sm:text-6xl";
+  const title = "settle-on-scroll font-display text-[min(2.25rem,12.5vw)] leading-[1.05] font-bold tracking-tight sm:text-6xl";
 
   return (
     <>
-      <header className="sticky top-0 z-20 border-b border-line bg-white">
+      <header className="site-header sticky top-0 z-20 border-b border-line bg-white">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 sm:px-8">
           <Logo />
           <nav aria-label="Site" className="flex items-center gap-x-7 whitespace-nowrap text-base font-semibold">
@@ -102,26 +125,28 @@ export default function HomePage() {
       </header>
 
       <main id="main">
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: structuredData() }} />
         <section className="bg-accent">
           <div className="mx-auto max-w-7xl px-4 pt-10 pb-14 sm:px-8 sm:pt-14 lg:pb-20">
             <div className="grid grid-cols-1 items-end gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
-              <h1 className="font-display text-[clamp(min(2.75rem,21vw),7.2vw,6rem)] leading-[0.95] font-bold tracking-[-0.035em]">
+              <h1 className="rise-title font-display text-[clamp(min(2.75rem,21vw),7.2vw,6rem)] leading-[0.95] font-bold tracking-[-0.035em]">
                 Email your club without the mistakes
               </h1>
-              <div>
+              <div className="rise" style={{ "--wait": "140ms" } as React.CSSProperties}>
                 <p className="text-lg leading-relaxed sm:text-xl">
                   There are three mistakes in the email below. Patchmade found them before anyone else could. Fix them,
                   and click a name to see what that person gets.
                 </p>
                 <p className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
-                  <Link href={main.href} className={buttonStyles.onAccent}>
+                  <Link href={main.href} className={`group ${buttonStyles.onAccent}`}>
                     {main.label}
+                    <Icon name="arrow" className="size-5 transition-transform duration-200 ease-out group-hover:translate-x-1" />
                   </Link>
-                  <span>In development. It can&apos;t send email yet.</span>
+                  <span>{DEMO_OPEN ? "No account needed. It can't send email yet." : "In development. It can't send email yet."}</span>
                 </p>
               </div>
             </div>
-            <div className="mt-9 sm:mt-12">
+            <div className="rise mt-9 sm:mt-12" style={{ "--wait": "300ms" } as React.CSSProperties}>
               <TryTheCheck
                 next={
                   DEMO_OPEN && (
@@ -235,8 +260,8 @@ export default function HomePage() {
                 <h3 className="border-b-2 border-ink pb-3 text-xl font-bold">{title}</h3>
                 <ul className="divide-y divide-line">
                   {items.map(([name, detail]) => (
-                    <li key={name} className="flex gap-3 py-4">
-                      <Icon name={icon} className={`mt-0.5 size-6 ${color}`} />
+                    <li key={name} className={`flex gap-3 py-4 ${icon === "check" ? "tick-row" : ""}`}>
+                      <Icon name={icon} className={`mt-0.5 size-6 ${color} ${icon === "check" ? "tick-on-scroll" : ""}`} />
                       <p>
                         <strong className="block">{name}</strong>
                         <span className="text-muted">{detail}</span>
@@ -271,7 +296,7 @@ export default function HomePage() {
 
         <section aria-labelledby="start-title" className="bg-accent">
           <div className="mx-auto max-w-7xl px-4 py-20 sm:px-8 lg:py-28">
-            <h2 id="start-title" className="max-w-4xl font-display text-[clamp(2.5rem,6.6vw,5.5rem)] leading-[0.98] font-bold tracking-[-0.035em]">
+            <h2 id="start-title" className="settle-on-scroll max-w-4xl font-display text-[clamp(2.5rem,6.6vw,5.5rem)] leading-[0.98] font-bold tracking-[-0.035em]">
               {DEMO_OPEN ? "Make your next mistake here" : "The demo opens here soon"}
             </h2>
             <p className="mt-6 max-w-xl text-lg leading-relaxed sm:text-xl">
@@ -280,8 +305,9 @@ export default function HomePage() {
                 : "Until then, you can fix the example email at the top of this page."}
             </p>
             <p className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
-              <Link href={main.href} className={buttonStyles.onAccent}>
+              <Link href={main.href} className={`group ${buttonStyles.onAccent}`}>
                 {main.label}
+                <Icon name="arrow" className="size-5 transition-transform duration-200 ease-out group-hover:translate-x-1" />
               </Link>
               {DEMO_OPEN && <span>No account, no email address, no card. Deleted after 24 hours.</span>}
             </p>

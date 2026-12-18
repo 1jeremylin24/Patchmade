@@ -104,6 +104,38 @@ a { text-underline-offset: 0.2em; }
 .swap-in { animation: swap-in 240ms var(--ease-out) both; animation-delay: var(--wait, 0ms); }
 @keyframes swap-in { from { opacity: 0; transform: translateY(6px); } }
 
+/* The home page opening, once: the headline settles, then the rest follows in turn.
+   These move but never fade. Everything is fully visible from the first paint, so it counts for
+   search engines, for contrast checkers and for the page-load timing. */
+.rise { animation: rise 640ms var(--ease-out) backwards; animation-delay: var(--wait, 0ms); }
+@keyframes rise { from { transform: translateY(18px); } }
+.rise-title { animation: rise-title 700ms var(--ease-out) backwards; }
+@keyframes rise-title { from { transform: translateY(24px); } }
+
+/* Like the highlighter and the strike, these are drawn by scrolling, so they only move when the visitor does. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .settle-on-scroll { animation: settle linear both; animation-timeline: view(); animation-range: entry 0% entry 70%; }
+    /* Timed by the whole row (set on the <li>), because the icon alone is too small to give the scroll anything to track. */
+    .tick-row { view-timeline: --row block; }
+    .tick-on-scroll { animation: tick linear both; animation-timeline: --row; animation-range: entry 0% entry 100%; }
+  }
+}
+@keyframes settle { from { opacity: 0; transform: translateY(20px); } }
+@keyframes tick { from { opacity: 0; transform: scale(0.5) rotate(-12deg); } }
+
+/* A thin edge appears under the sticky header once the page has moved, so content slides under it clearly. */
+.site-header::after {
+  content: ""; position: absolute; inset: 100% 0 auto; height: 1px; pointer-events: none;
+  box-shadow: 0 6px 16px -8px rgb(23 26 36 / 0.3); opacity: 0;
+}
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .site-header::after { animation: header-edge linear both; animation-timeline: scroll(); animation-range: 0 96px; }
+  }
+}
+@keyframes header-edge { to { opacity: 1; } }
+
 /* Questions such as "Delete this?" rise into place, and leave at once when answered. */
 dialog[open] {
   transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);

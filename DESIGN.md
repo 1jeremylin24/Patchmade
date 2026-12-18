@@ -47,6 +47,9 @@ Every animation answers something the visitor did, or explains a change. All of 
 | `.struck-on-scroll`, `.marked-on-scroll` | Drawn by scrolling, so they never run on their own |
 | `.stamp` | The stamp landing |
 | `.swap-in` | New content replacing old |
+| `.rise-title`, `.rise` | The home page opening, once. They move but never fade, so everything is fully visible from the first paint (search, contrast checks, load timing) |
+| `.settle-on-scroll`, `.tick-on-scroll` | Section headings settle in, and the "ready" check marks pop in row by row, as scrolling brings them up. Scroll-driven, like the strike and highlighter |
+| `.site-header` | A thin edge appears under the sticky header once the page has moved |
 
 Nothing loops. Nothing moves in menus, lists or anything used many times a day. Everything stops for people who ask for reduced motion, and the page must make sense without it.
 
