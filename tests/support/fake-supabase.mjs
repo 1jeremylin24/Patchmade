@@ -91,6 +91,22 @@ async function handle(request, body) {
           ["org_id", "id"].map((name) => url.searchParams.get(name).replace("eq.", "")),
         ),
       ];
+    // The second table the app reads directly: the report download pages through it.
+    case "/rest/v1/campaign_recipients": {
+      const [org, campaign] = ["org_id", "campaign_id"].map((name) => url.searchParams.get(name).replace("eq.", ""));
+      const limit = Number(url.searchParams.get("limit") ?? 1000);
+      const offset = Number(url.searchParams.get("offset") ?? 0);
+      return [
+        200,
+        await queryAs(
+          db,
+          user,
+          `select email, first_name, last_name, status, processed_at, unsubscribed_at from campaign_recipients
+           where org_id = $1 and campaign_id = $2 order by email limit $3 offset $4`,
+          [org, campaign, limit, offset],
+        ),
+      ];
+    }
     case "/test/break-preview":
       brokenPreviews.add(body.id);
       return [200, {}];

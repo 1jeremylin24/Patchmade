@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_ROWS_PER_REQUEST } from "@/lib/contacts";
 import { templateSchema } from "@/lib/template-schema";
 import type { Supabase } from "@/lib/workspace";
 
@@ -73,4 +74,35 @@ export async function getRecipients(supabase: Supabase, org: string, campaign: s
   const { data, error } = await supabase.rpc("list_recipients", { p_org: org, p_campaign: campaign, p_limit: 50 });
   if (error) throw new Error("We couldn't load the people in this campaign. Please try again.");
   return z.array(recipientSchema).parse(data);
+}
+
+const exportRowSchema = z.object({
+  email: z.string(),
+  first_name: z.string(),
+  last_name: z.string(),
+  status: recipientSchema.shape.status,
+  processed_at: z.string().nullable(),
+  unsubscribed_at: z.string().nullable(),
+});
+export type ExportRow = z.infer<typeof exportRowSchema>;
+
+/**
+ * Everyone in a campaign, for the report download. Reads the table in batches because the API drops
+ * rows past 1,000. The secret unsubscribe token is never selected: it must not end up in a file.
+ */
+export async function allRecipients(supabase: Supabase, org: string, campaign: string): Promise<ExportRow[]> {
+  const rows: ExportRow[] = [];
+  for (;;) {
+    const { data, error } = await supabase
+      .from("campaign_recipients")
+      .select("email,first_name,last_name,status,processed_at,unsubscribed_at")
+      .eq("org_id", org)
+      .eq("campaign_id", campaign)
+      .order("email")
+      .range(rows.length, rows.length + MAX_ROWS_PER_REQUEST - 1);
+    if (error) throw new Error("We couldn't load the people in this campaign. Please try again.");
+    const batch = z.array(exportRowSchema).parse(data);
+    rows.push(...batch);
+    if (batch.length < MAX_ROWS_PER_REQUEST) return rows;
+  }
 }

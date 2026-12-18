@@ -14,7 +14,7 @@ import { CampaignForm } from "./campaign-form";
 
 export const metadata: Metadata = { title: "New campaign" };
 
-export default async function NewCampaignPage({ searchParams }: { searchParams: Promise<{ template?: string | string[] }> }) {
+export default async function NewCampaignPage({ searchParams }: { searchParams: Promise<{ template?: string | string[]; list?: string | string[] }> }) {
   const { supabase, workspace } = await requireWorkspace();
   if (workspace.role === "viewer") redirect("/dashboard/campaigns");
   const [templates, lists] = await Promise.all([
@@ -22,8 +22,9 @@ export default async function NewCampaignPage({ searchParams }: { searchParams: 
     getLists(supabase, workspace.id),
   ]);
   // The editor's "Check and send it" button says which template. Anything we don't recognize is ignored.
-  const { template } = await searchParams;
+  const { template, list } = await searchParams;
   const chosen = templates.find((option) => option.id === template);
+  const chosenList = lists.find((option) => option.id === list);
   // Both are needed, so send people to whichever is missing.
   const missing =
     templates.length === 0
@@ -68,7 +69,7 @@ export default async function NewCampaignPage({ searchParams }: { searchParams: 
           </Link>
         </div>
       )}
-      {templates.length > 0 && !missing && <CampaignForm templates={templates} lists={lists} chosen={chosen?.id} />}
+      {templates.length > 0 && !missing && <CampaignForm templates={templates} lists={lists} chosen={chosen?.id} chosenList={chosenList?.id} />}
     </>
   );
 }

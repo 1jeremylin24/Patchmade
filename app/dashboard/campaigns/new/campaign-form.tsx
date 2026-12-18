@@ -12,12 +12,12 @@ type Option = { id: string; name: string };
 const OFFLINE = "We couldn't reach Patchmade. Check your connection and try again.";
 const people = (count: number): string => `${count.toLocaleString("en-US")} ${count === 1 ? "person" : "people"}`;
 
-type Props = { templates: Option[]; lists: Option[]; chosen?: string };
+type Props = { templates: Option[]; lists: Option[]; chosen?: string; chosenList?: string };
 
-export function CampaignForm({ templates, lists, chosen }: Props) {
+export function CampaignForm({ templates, lists, chosen, chosenList }: Props) {
   // With only one to choose from, it's already chosen.
   const [template, setTemplate] = useState(chosen ?? (templates.length === 1 ? templates[0]!.id : ""));
-  const [list, setList] = useState(lists.length === 1 ? lists[0]!.id : "");
+  const [list, setList] = useState(chosenList ?? (lists.length === 1 ? lists[0]!.id : ""));
   const [when, setWhen] = useState<"now" | "later">("now");
   const [time, setTime] = useState("");
   const [check, setCheck] = useState<CampaignCheck | null>(null);

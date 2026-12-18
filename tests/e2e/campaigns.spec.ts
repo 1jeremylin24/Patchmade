@@ -201,3 +201,31 @@ test("Undo still works when the email preview can't be loaded", async ({ page })
   await page.getByRole("button", { name: "Undo: don't send this" }).click();
   await expect(page.getByRole("heading", { name: "Taken back" })).toBeVisible();
 });
+
+test("the report downloads as a file with everyone in it and no secret links", async ({ page }) => {
+  await startWithTemplate(page);
+  await check(page);
+  await page.getByRole("button", { name: "Send to 7 people" }).click();
+  await page.getByRole("button", { name: "Skip the wait" }).click();
+  await expect(page.getByText("7 of 7 people handled")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Download this report (CSV)" })).toBeVisible();
+
+  const response = await page.request.get(`/dashboard/campaigns/${campaignId(page)}/report`);
+  expect(response.status()).toBe(200);
+  expect(response.headers()["content-disposition"]).toContain("attachment");
+  expect(response.headers()["cache-control"]).toContain("no-store");
+  const body = await response.text();
+  // toCsv starts the file with a byte-order mark (code 65279) so Excel reads accents correctly.
+  expect(body.charCodeAt(0)).toBe(65279);
+  expect(body.slice(1).split("\r\n")[0]).toBe("Email,First name,Last name,What happened,When,Unsubscribed");
+  expect(body.trim().split("\r\n")).toHaveLength(8);
+  expect(body).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/);
+
+  expect((await page.request.get("/dashboard/campaigns/not-an-id/report")).status()).toBe(404);
+
+  // "Send it again" opens the form with the same template and list already chosen.
+  await page.getByRole("link", { name: "Send it again" }).click();
+  await expect(page.getByLabel("Template")).toHaveValue(/[0-9a-f-]{36}/);
+  await expect(page.getByLabel("Send to")).toHaveValue(/[0-9a-f-]{36}/);
+  await expect(page.getByLabel("Send to").locator("option:checked")).toHaveText(/Garden members/);
+});

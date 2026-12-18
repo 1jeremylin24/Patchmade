@@ -7,6 +7,9 @@ import { LocalTime } from "@/components/local-time";
 import { EmailPreview } from "@/components/email-preview";
 import { StatusChip } from "@/components/status-chip";
 import { plainSubject, renderEmail } from "@/lib/email";
+import { getLists } from "@/lib/contacts";
+import { getTemplates } from "@/lib/templates";
+import type { Supabase } from "@/lib/workspace";
 import { getCampaignContent, getCampaigns, getRecipients, type Campaign } from "@/lib/campaigns";
 import { requireWorkspace } from "@/lib/workspace";
 import { CampaignProgress } from "./campaign-progress";
@@ -40,6 +43,31 @@ function advice(c: Campaign): string | null {
   return null;
 }
 
+/**
+ * Where "send it again" goes. A campaign keeps copies of its template and list, not their ids, so we
+ * match by name and only fill in a choice when exactly one thing has that name. Null for viewers.
+ * Never throws: this is a shortcut, and must not take the report down with it.
+ */
+async function sendAgainHref(
+  supabase: Supabase,
+  workspace: { id: string; role: string },
+  campaign: Campaign,
+): Promise<string | null> {
+  if (workspace.role === "viewer") return null;
+  const params = new URLSearchParams();
+  try {
+    const [templates, lists] = await Promise.all([getTemplates(supabase, workspace.id), getLists(supabase, workspace.id)]);
+    const template = templates.filter((t) => t.name === campaign.template_name);
+    const list = lists.filter((l) => l.name === campaign.list_name);
+    if (template.length === 1) params.set("template", template[0]!.id);
+    if (list.length === 1) params.set("list", list[0]!.id);
+  } catch {
+    // Fall through to the plain form.
+  }
+  const query = params.toString();
+  return `/dashboard/campaigns/new${query && `?${query}`}`;
+}
+
 export default async function CampaignPage({ params }: { params: Promise<{ id: string }> }) {
   const { supabase, workspace } = await requireWorkspace();
   const { id } = await params;
@@ -47,9 +75,10 @@ export default async function CampaignPage({ params }: { params: Promise<{ id: s
   if (!campaign) notFound();
   const { status, recipients, queued } = campaign;
   const started = status === "sending" || status === "sent" || status === "stopped";
-  const [people, content] = await Promise.all([
+  const [people, content, again] = await Promise.all([
     getRecipients(supabase, workspace.id, id),
     getCampaignContent(supabase, workspace.id, id),
+    sendAgainHref(supabase, workspace, campaign),
   ]);
   // Shown as a real person on the list would get it. Someone with a name, if there is anyone.
   const reader = people.find((person) => person.first_name) ?? people[0];
@@ -100,7 +129,7 @@ export default async function CampaignPage({ params }: { params: Promise<{ id: s
               You cancelled this before anything was sent. Nobody got it, and nobody knows.
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
-              <Link href="/dashboard/campaigns/new" className={buttonStyles.primary}>
+              <Link href={again ?? "/dashboard/campaigns/new"} className={buttonStyles.primary}>
                 Start it again
               </Link>
               <Link href="/dashboard/templates" className={buttonStyles.secondary}>
@@ -146,6 +175,19 @@ export default async function CampaignPage({ params }: { params: Promise<{ id: s
               </p>
             )}
             {tip && <p className="mt-4 rounded-lg bg-wash p-5">{tip}</p>}
+            <p className="mt-5 flex flex-wrap items-center gap-x-6">
+              {again && (
+                <Link href={again} className="inline-block py-2 font-bold underline decoration-ink/30 hover:decoration-ink">
+                  Send it again
+                </Link>
+              )}
+              <a
+                href={`/dashboard/campaigns/${campaign.id}/report`}
+                className="inline-block py-2 font-bold underline decoration-ink/30 hover:decoration-ink"
+              >
+                Download this report (CSV)
+              </a>
+            </p>
           </section>
         )}
         {started && (

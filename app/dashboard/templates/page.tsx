@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/page-header";
 import { plainSubject, STARTERS } from "@/lib/email";
 import { getTemplates } from "@/lib/templates";
 import { requireWorkspace } from "@/lib/workspace";
+import { CopyTemplate } from "./copy-template";
 import { DeleteTemplate } from "./delete-template";
 
 export const metadata: Metadata = { title: "Templates" };
@@ -38,7 +39,12 @@ export default async function TemplatesPage() {
                 </Link>
                 <p className="text-sm break-words text-muted">{plainSubject(template.subject) || "No subject yet"}</p>
               </div>
-              {canEdit && <DeleteTemplate id={template.id} name={template.name} />}
+              {canEdit && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <CopyTemplate id={template.id} name={template.name} />
+                  <DeleteTemplate id={template.id} name={template.name} />
+                </div>
+              )}
             </li>
           ))}
         </ul>
