@@ -49,6 +49,7 @@ Every animation answers something the visitor did, or explains a change. All of 
 | `.swap-in` | New content replacing old |
 | `.rise-title`, `.rise` | The home page opening, once. They move but never fade, so everything is fully visible from the first paint (search, contrast checks, load timing) |
 | `.settle-on-scroll`, `.tick-on-scroll` | Section headings settle in, and the "ready" check marks pop in row by row, as scrolling brings them up. Scroll-driven, like the strike and highlighter |
+| `.story`, `.s-*` | The one big moment on the home page: a pinned scene the scrollbar plays, from messy spreadsheet to sent and taken back. Built from the real import check, never a drawing. Only where scroll-driven animation works and motion is allowed; everywhere else it is a still picture of the finished check. It is picture only (`aria-hidden`), so the steps beside it must say everything it shows |
 | `.site-header` | A thin edge appears under the sticky header once the page has moved |
 
 Nothing loops. Nothing moves in menus, lists or anything used many times a day. Everything stops for people who ask for reduced motion, and the page must make sense without it.

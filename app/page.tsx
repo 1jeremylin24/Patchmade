@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { buttonStyles } from "@/components/button";
 import { Icon } from "@/components/icons";
+import { HomeStory, type StoryRow } from "@/components/home-story";
 import { Logo } from "@/components/logo";
 import { SiteFooter } from "@/components/site-footer";
 import { guessColumns, parseCsv, reviewRows } from "@/lib/contact-import";
@@ -98,6 +99,27 @@ function structuredData(): string {
   }).replace(/</g, "\\u003c");
 }
 
+// The same real check, shaped for the story. Fixable rows end up emailed; the rest are left off.
+function storyRows(): StoryRow[] {
+  const csv = parseCsv(MESSY_CONTACTS);
+  const columns = guessColumns(csv);
+  const { problems } = reviewRows(csv.rows, columns, { demo: true });
+  return csv.rows.slice(0, 6).map(({ row, cells }) => {
+    const email = cells[columns.email] ?? "";
+    const found = problems.find((p) => p.row === row);
+    const unsubscribed = email === "ivan.petrov@example.com";
+    const problem = unsubscribed
+      ? "Unsubscribed before"
+      : found
+        ? found.suggestion
+          ? "Looks mistyped"
+          : found.message.replace(/\.$/, "")
+        : "";
+    const end = !unsubscribed && (!found || found.suggestion) ? "go" : "skip";
+    return { row, name: cells[0] ?? "", email, problem, end, suggestion: found?.suggestion };
+  });
+}
+
 export default function HomePage() {
   const main = DEMO_OPEN ? { href: "/demo", label: "Try the demo" } : { href: "#try", label: "Fix this email" };
   const title = "settle-on-scroll font-display text-[min(2.25rem,12.5vw)] leading-[1.05] font-bold tracking-tight sm:text-6xl";
@@ -172,6 +194,8 @@ export default function HomePage() {
             ))}
           </ul>
         </section>
+
+        <HomeStory rows={storyRows()} />
 
         <section id="list" aria-labelledby="list-title" className="scroll-mt-16 bg-wash">
           <div className="mx-auto max-w-7xl px-4 py-20 sm:px-8 lg:py-28">

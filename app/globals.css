@@ -136,6 +136,118 @@ a { text-underline-offset: 0.2em; }
 }
 @keyframes header-edge { to { opacity: 1; } }
 
+/* ---- The home page story: one send, start to finish ---------------------------------------------------
+   Base styles are the still picture (finished check, no motion). The block under @supports turns it into
+   a pinned scene the scrollbar plays, so it can never move on its own. Every s-* class below is one actor. */
+/* "clip", not "hidden": decorative overflow can't make the page scroll sideways, and the pinned scene still sticks. */
+.story { overflow-x: clip; }
+.story-steps { display: grid; gap: 1.25rem; }
+.story-paper {
+  position: relative; border-radius: 0.75rem; background: #fff; border: 1px solid var(--color-line);
+  box-shadow: 0 28px 60px -24px rgb(70 20 0 / 0.45); padding: 0.75rem 0.75rem 0;
+}
+.story-file {
+  display: flex; align-items: center; gap: 0.5rem; padding: 0.25rem 0.5rem 0.75rem;
+  font-size: 0.875rem; font-weight: 600; color: var(--color-muted);
+}
+.story-rows { border-top: 1px solid var(--color-line); }
+.story-row { border-bottom: 1px solid var(--color-line); }
+.story-row:last-child { border-bottom: 0; }
+/* Phones: name and verdict share a line and the address is left out, so the whole scene fits one screen. */
+.story-row-body {
+  display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); align-items: center; gap: 0.5rem; padding: 0.5rem 0.5rem;
+}
+.story-email { display: none; }
+.story-name { font-weight: 700; }
+.story-email { color: var(--color-muted); font-size: 0.875rem; overflow-wrap: anywhere; }
+.story-verdict { display: grid; font-size: 0.875rem; }
+.story-verdict > * { grid-area: 1 / 1; }
+.story-end { display: flex; align-items: center; gap: 0.4rem; font-weight: 600; color: var(--color-ok); }
+.story-end[data-end="skip"] { color: var(--color-muted); }
+.story-problem { display: none; width: fit-content; height: fit-content; }
+/* Asked of the card itself, not the screen: with larger text the card holds fewer characters,
+   so the three-column row only appears when it really fits. */
+.story-paper { container-type: inline-size; }
+@container (min-width: 34rem) {
+  .story-row-body { grid-template-columns: 5rem minmax(0, 1fr) minmax(0, 12rem); gap: 1rem; padding: 0.55rem 0.5rem; }
+  .story-email { display: block; }
+}
+.story-name, .story-verdict { overflow-wrap: anywhere; }
+.story-send {
+  display: flex; justify-content: space-between; border-top: 1px solid var(--color-line);
+  margin: 0 -0.75rem; padding: 0.9rem 1.25rem; font-weight: 700; background: var(--color-wash);
+  border-radius: 0 0 0.75rem 0.75rem; position: relative;
+}
+.story-send > .s-send1, .story-send > .s-send2 { display: none; }
+.story-email-card {
+  position: relative; margin: 0.75rem 0 0.75rem; padding: 1.1rem; border: 1px solid var(--color-line); border-radius: 0.5rem; background: #fff;
+}
+.story-recipients { margin-top: 1rem; border-top: 2px dashed var(--color-line); padding-top: 0.75rem; font-weight: 700; }
+.story-stamp {
+  position: absolute; right: 0.6rem; top: -1.9rem; rotate: -6deg; z-index: 2; transform-origin: 100% 100%; border: 4px solid var(--color-ok); border-radius: 0.5rem;
+  padding: 0.1rem 0.6rem; font-family: var(--font-display); font-size: 1.5rem; font-weight: 700; color: var(--color-ok); background: #fff;
+}
+@media (min-width: 40rem) { .story-stamp { top: -1.2rem; right: 0.75rem; } }
+/* Still version: the email sits below the list, as a finished result. */
+.story-pin { padding-block: 4rem 4.5rem; }
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) and (min-height: 34rem) {
+    /* The track is tall; the scene inside it sticks to the screen while the visitor scrolls through the track. */
+    .story-track { height: 380vh; view-timeline: --story block; }
+    .story-pin { position: sticky; top: 4.25rem; height: calc(100svh - 4.25rem); padding-block: 0.75rem; display: flex; align-items: center; }
+    .story-steps { position: relative; display: block; min-height: 7.25rem; }
+    @media (min-width: 40rem) { .story-steps { min-height: 8.5rem; } }
+    .s-cap { position: absolute; inset: 0 0 auto 0; }
+    .story-paper { margin-bottom: 1.25rem; }
+    .story-send > .s-send1, .story-send > .s-send2 { display: block; position: absolute; left: 1.25rem; }
+    .story-send-still { visibility: hidden; }
+    .story-email-card {
+      position: absolute; inset: 3.1rem 0.75rem 4rem 0.75rem; margin: 0; z-index: 1;
+      box-shadow: 0 18px 40px -20px rgb(23 26 36 / 0.45);
+    }
+    .story-problem { display: block; }
+    .story-end, .story-problem { grid-area: 1 / 1; }
+
+    /* One shared timeline. The scene is pinned from 21% to 79% of the track; the build-in plays just before. */
+    .s-cap, .s-mark, .s-pre, .s-post, .s-skip, .s-email, .s-stamp, .s-send1, .s-send2, .s-row, .s-paper {
+      animation-timeline: --story; animation-timing-function: linear; animation-fill-mode: both;
+      animation-range: cover 21% cover 79%;
+    }
+    .s-paper { animation-name: s-paper-in; animation-range: cover 4% cover 20%; }
+    .s-row { animation-name: s-row-in; animation-range: cover calc(8% + var(--i) * 1%) cover calc(18% + var(--i) * 1%); }
+    .s-cap:nth-child(1) { animation-name: cap-1; }
+    .s-cap:nth-child(2) { animation-name: cap-2; }
+    .s-cap:nth-child(3) { animation-name: cap-3; }
+    .s-cap:nth-child(4) { animation-name: cap-4; }
+    .s-mark { animation-name: s-mark; }
+    .s-pre { animation-name: s-pre; }
+    .s-post { animation-name: s-post; }
+    .s-skip[data-end="skip"] { animation-name: s-skip; }
+    .s-email { animation-name: s-email; }
+    .s-stamp { animation-name: s-stamp; }
+    .s-send1 { animation-name: s-send1; }
+    .s-send2 { animation-name: s-send2; }
+  }
+}
+@keyframes s-paper-in { from { transform: translateY(56px) scale(0.97); } }
+@keyframes s-row-in { from { opacity: 0; transform: translateY(22px); } }
+@keyframes cap-1 { 0%, 22% { opacity: 1; transform: none; } 26%, 100% { opacity: 0; transform: translateY(-14px); } }
+@keyframes cap-2 { 0%, 28% { opacity: 0; transform: translateY(14px); } 32%, 45% { opacity: 1; transform: none; } 49%, 100% { opacity: 0; transform: translateY(-14px); } }
+@keyframes cap-3 { 0%, 51% { opacity: 0; transform: translateY(14px); } 55%, 70% { opacity: 1; transform: none; } 74%, 100% { opacity: 0; transform: translateY(-14px); } }
+@keyframes cap-4 { 0%, 76% { opacity: 0; transform: translateY(14px); } 80%, 100% { opacity: 1; transform: none; } }
+/* The highlighter finds the problem, then wipes away once it is dealt with. */
+@keyframes s-mark { 0%, 28% { background-size: 0 100%; } 36%, 50% { background-size: 100% 100%; } 58%, 100% { background-size: 0 100%; } }
+/* What's wrong shows first, then what became of that person. */
+@keyframes s-pre { 0%, 28% { opacity: 0; } 31%, 54% { opacity: 1; } 58%, 100% { opacity: 0; } }
+@keyframes s-post { 0%, 54% { opacity: 0; } 60%, 100% { opacity: 1; } }
+@keyframes s-skip { 0%, 54% { opacity: 1; } 62%, 100% { opacity: 0.55; } }
+/* The email covers the list, wears the stamp, and sinks back when sent and undone. */
+@keyframes s-email { 0%, 56% { opacity: 0; transform: translateY(70px); } 64%, 90% { opacity: 1; transform: none; } 96%, 100% { opacity: 0; transform: translateY(70px) scale(0.97); } }
+@keyframes s-stamp { 0%, 66% { opacity: 0; transform: scale(1.7); } 72%, 88% { opacity: 1; transform: none; } 92%, 100% { opacity: 0; } }
+@keyframes s-send1 { 0%, 76% { opacity: 0; } 80%, 90% { opacity: 1; } 93%, 100% { opacity: 0; } }
+@keyframes s-send2 { 0%, 93% { opacity: 0; } 97%, 100% { opacity: 1; } }
+
 /* Questions such as "Delete this?" rise into place, and leave at once when answered. */
 dialog[open] {
   transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);

@@ -32,6 +32,19 @@ test("the home page says the product is unfinished", async ({ page }) => {
   await expect(page.getByText("Today every send is practice")).toBeVisible();
 });
 
+test("the story walks through one send, and without motion it is a still picture of the result", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const story = page.locator("#story");
+  await expect(story.getByRole("heading", { name: "One send, start to finish" })).toBeVisible();
+  for (const step of ["Drop in the spreadsheet", "See what's wrong, and why", "Nobody gets a surprise", "Send it. Then take it back."]) {
+    await expect(story.getByText(step)).toBeVisible();
+  }
+  // The still picture shows the finished check, taken from the same import code the app uses.
+  await expect(story.getByText("Goes to 3 people. 3 left off.")).toBeVisible();
+  await expect(story.getByText("Good to go")).toBeVisible();
+});
+
 test("visitors can fix the example email with the keyboard alone", async ({ page }) => {
   await page.goto("/");
   const status = page.getByRole("main").getByRole("status");
