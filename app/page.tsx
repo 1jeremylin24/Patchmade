@@ -32,6 +32,7 @@ const built = [
   ["Checking a campaign", "Who gets it, who doesn't, and what to fix."],
   ["Undoing a send", "For five minutes, or stopping one partway."],
   ["Unsubscribing", "One click, no sign-in, and it lasts."],
+  ["A sign-up page", "People ask to join. You approve each one, so nobody is added by a stranger."],
 ] as const;
 const planned = [
   ["Sending real email", "Today every send is practice. Nothing leaves Patchmade."],
@@ -45,6 +46,10 @@ const questions = [
     DEMO_OPEN
       ? "No. You can practice the whole process with made-up contacts, but no email goes out. We'll say so here when that changes."
       : "No. You can try the checker at the top of this page now. A demo of the whole process, with made-up contacts, comes next. We'll say so here when real sending works.",
+  ],
+  [
+    "Can people sign themselves up?",
+    "Yes, through a sign-up page you turn on. They ask to join and you approve each request, because Patchmade can't check by email that an address belongs to the person who typed it. Nobody is added until you say yes.",
   ],
   [
     "What does it cost?",
@@ -240,8 +245,8 @@ export default function HomePage() {
           </h2>
           <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted">
             {DEMO_OPEN
-              ? "You can try the first five in the demo today, with made-up contacts. The rest is still a plan."
-              : "The first five are built, and we're testing them now. The demo will open here when they pass."}
+              ? "You can try the first six in the demo today, with made-up contacts. The rest is still a plan."
+              : "The first six are built, and we're testing them now. The demo will open here when they pass."}
           </p>
           <div className="mt-10 grid grid-cols-1 gap-x-16 gap-y-12 lg:grid-cols-2">
             {(
