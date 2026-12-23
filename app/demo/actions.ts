@@ -8,7 +8,8 @@ import { getSupabase } from "@/lib/workspace";
 
 export type FormState = { error: string } | null;
 
-const BOT_CHECK = "The check that you're a person didn't finish. Please wait for it, then try again.";
+const BOT_CHECK = "The check that you're a person didn't finish. Wait a few seconds and try again.";
+const IN_APP = "If you opened this inside Instagram or TikTok, open patchmade.app/demo in Safari or Chrome.";
 const CLOSED = "The demo isn't open yet. Please check back soon.";
 
 // Supabase checks this with Cloudflare when "CAPTCHA protection" is on in its settings.
@@ -33,7 +34,7 @@ export async function startDemo(form: FormData): Promise<FormState> {
   const { error: signInError } = await supabase.auth.signInAnonymously({ options: botCheck(form) });
   if (signInError) {
     console.error("Guest sign-in failed:", signInError.code, signInError.status);
-    if (signInError.code === "captcha_failed") return { error: BOT_CHECK };
+    if (signInError.code === "captcha_failed") return { error: `${BOT_CHECK} ${IN_APP}` };
     return { error: signInError.status === 429 ? "The demo is busy. Please try again in a few minutes." : CLOSED };
   }
   const { error } = await supabase.rpc("create_demo_workspace");

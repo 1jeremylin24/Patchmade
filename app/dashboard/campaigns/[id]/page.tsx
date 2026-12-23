@@ -5,6 +5,7 @@ import { BackLink } from "@/components/back-link";
 import { buttonStyles } from "@/components/button";
 import { LocalTime } from "@/components/local-time";
 import { EmailPreview } from "@/components/email-preview";
+import { FeedbackPrompt } from "@/components/feedback-link";
 import { StatusChip } from "@/components/status-chip";
 import { plainSubject, renderEmail } from "@/lib/email";
 import { getLists } from "@/lib/contacts";
@@ -120,6 +121,7 @@ export default async function CampaignPage({ params }: { params: Promise<{ id: s
             canSkip={workspace.is_demo}
           />
         )}
+        {status === "scheduled" && workspace.is_demo && <FeedbackPrompt className="mt-6" />}
         {status === "cancelled" && (
           <section aria-labelledby="undone" className="swap-in mt-6 rounded-xl bg-accent-soft p-6 sm:p-8">
             <h2 id="undone" className="font-display text-[min(2.25rem,12.5vw)] leading-tight font-bold tracking-tight sm:text-5xl">
@@ -136,6 +138,7 @@ export default async function CampaignPage({ params }: { params: Promise<{ id: s
                 Fix the template
               </Link>
             </div>
+            {workspace.is_demo && <FeedbackPrompt className="mt-6 border-t border-ink/20 pt-4" />}
           </section>
         )}
 
@@ -175,6 +178,7 @@ export default async function CampaignPage({ params }: { params: Promise<{ id: s
               </p>
             )}
             {tip && <p className="mt-4 rounded-lg bg-wash p-5">{tip}</p>}
+            {workspace.is_demo && <FeedbackPrompt className="mt-5 rounded-lg bg-wash px-5 pt-4 pb-2" />}
             <p className="mt-5 flex flex-wrap items-center gap-x-6">
               {again && (
                 <Link href={again} className="inline-block py-2 font-bold underline decoration-ink/30 hover:decoration-ink">

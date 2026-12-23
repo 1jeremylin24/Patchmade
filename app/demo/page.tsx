@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ButtonLink } from "@/components/button-link";
+import { FeedbackLink } from "@/components/feedback-link";
 import { Icon } from "@/components/icons";
 import { SimplePage } from "@/components/simple-page";
 import { DEMO_OPEN } from "@/lib/site";
@@ -73,16 +74,9 @@ export default function DemoPage() {
         You&apos;ll get a private workspace for a made-up community garden, with made-up contacts. You don&apos;t need an
         account.
       </p>
-      <ul className="mt-6 space-y-3">
-        {promises.map((promise) => (
-          <li key={promise} className="flex gap-3">
-            <Icon name="check" className="mt-0.5 size-5 text-ok" />
-            {promise}
-          </li>
-        ))}
-      </ul>
-      {/* Beside the button on purpose: terms only count if people can see them before they agree. */}
-      <p className="mt-8 rounded-lg bg-wash p-4">
+      {/* Beside the button on purpose: terms only count if people can see them before they agree.
+          Both come before the promises, so the button is on a phone's first screen. */}
+      <p className="mt-6 rounded-lg bg-wash p-4">
         By pressing &ldquo;Start the demo&rdquo; you agree to the{" "}
         <Link href="/terms" className="font-semibold text-accent-ink underline">
           Terms
@@ -96,7 +90,18 @@ export default function DemoPage() {
       <div className="mt-6">
         <StartDemo />
       </div>
-      <p className="mt-12 border-t border-line pt-6 text-muted">
+      <ul className="mt-6 space-y-3">
+        {promises.map((promise) => (
+          <li key={promise} className="flex gap-3">
+            <Icon name="check" className="mt-0.5 size-5 text-ok" />
+            {promise}
+          </li>
+        ))}
+      </ul>
+      <p className="mt-6 flex flex-wrap items-center gap-x-1.5 text-muted [&_a]:text-accent-ink">
+        Something not working? <FeedbackLink>Tell us what happened</FeedbackLink>
+      </p>
+      <p className="mt-6 border-t border-line pt-6 text-muted">
         Presenting Patchmade?{" "}
         <Link href="/login" className="text-accent-ink underline">
           Sign in

@@ -30,10 +30,26 @@ const skipAhead = async (page: Page) => {
   expect(response.ok()).toBe(true);
 };
 
+/** The banner's link is on every demo page. Campaign pages also ask right where the person is looking. */
+async function expectFeedbackLinks(page: Page): Promise<void> {
+  const links = page.getByRole("link", { name: "Tell us what's missing" });
+  await expect(links).toHaveCount(2);
+  for (const link of await links.all()) {
+    const mail = new URL((await link.getAttribute("href"))!);
+    expect(mail.protocol).toBe("mailto:");
+    expect(mail.searchParams.get("subject")).toBe("Patchmade feedback");
+    expect(mail.searchParams.get("body")).toContain("What is missing?");
+    // Some in-app browsers can't open a mail link, so the address must be readable too.
+    await expect(link.locator("..")).toContainText(`(${mail.pathname})`);
+  }
+  await expect(page.getByRole("main").getByText("What would stop your group using it?")).toBeVisible();
+}
+
 test("check, send, undo, send again, and read the report", async ({ page }) => {
   await startWithTemplate(page);
   await page.getByRole("link", { name: "Campaigns" }).click();
   await expect(page.getByText("No campaigns yet")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Tell us what's missing" })).toHaveCount(1);
   await expectAccessible(page);
 
   await check(page);
@@ -44,9 +60,12 @@ test("check, send, undo, send again, and read the report", async ({ page }) => {
   await page.getByRole("button", { name: "Send to 7 people" }).click();
 
   await expect(page.getByRole("timer")).toHaveText(/Sends in 4:\d\d/);
+  await expectFeedbackLinks(page);
   await expectAccessible(page);
   await page.getByRole("button", { name: "Undo: don't send this" }).click();
   await expect(page.getByText("You cancelled this before anything was sent.")).toBeVisible();
+  await expectFeedbackLinks(page);
+  await expectAccessible(page);
 
   await check(page);
   await expect(page.getByText("in the last 24 hours")).toHaveCount(0);
@@ -55,6 +74,7 @@ test("check, send, undo, send again, and read the report", async ({ page }) => {
   await skipAhead(page);
   await expect(page.getByText("7 of 7 people handled")).toBeVisible({ timeout: 15_000 }); // updates by itself
   await expect(page.getByRole("button", { name: /Undo|Stop/ })).toHaveCount(0);
+  await expectFeedbackLinks(page);
   await expectAccessible(page);
 
   // The start page works out for itself what's been done: everything except importing a list.

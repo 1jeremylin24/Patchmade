@@ -61,6 +61,7 @@ test("the messy sample: explained, corrected, imported, and the blocked person s
 
   await page.getByRole("button", { name: "Change to kavya.nair@example.com" }).click();
   await expect(summary).toContainText("5 ready, 1 looks mistyped");
+  await expect(page.getByLabel("Add them to list")).toHaveValue("Spring volunteers");
   await finishImport(page, "Spring fair");
   await expect(page.getByText("4 new contacts added, 1 already saved.")).toBeVisible();
 

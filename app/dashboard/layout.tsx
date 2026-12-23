@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { signOut } from "@/app/demo/actions";
 import { DashboardNav } from "@/components/dashboard-nav";
+import { FeedbackLink } from "@/components/feedback-link";
 import { Logo } from "@/components/logo";
 import { requireWorkspace } from "@/lib/workspace";
 
@@ -29,6 +30,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
               <strong>Demo.</strong> No email is sent. Please don&apos;t enter real people&apos;s details.
               {workspace.expires_at && " This workspace is deleted after 24 hours."}
             </p>
+            <FeedbackLink />
             {/* Guests can't get back in after signing out, so only people with an account see this. */}
             {!workspace.expires_at && (
               <form action={signOut}>

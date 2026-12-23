@@ -365,6 +365,7 @@ export function ImportWizard({ demo, lists }: { demo: boolean; lists: string[] }
                   required
                   maxLength={100}
                   autoComplete="off"
+                  defaultValue={demo ? "Spring volunteers" : ""} // one less thing to type on a phone
                   aria-describedby="list-help"
                   className={`${fieldStyles} mt-1`}
                 />

@@ -171,6 +171,16 @@ test("people can read the terms and privacy page before starting the demo", asyn
   await expect(page.getByRole("heading", { level: 1, name: "Terms" })).toBeVisible();
 });
 
+test("on a phone, the Start button is on the first screen, even with the bot check above it", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 }); // an iPhone inside Instagram's browser
+  await page.goto("/demo");
+  const button = await page.getByRole("button", { name: "Start the demo" }).boundingBox();
+  const botCheck = 72 + 16; // the height and margin it has on the live site. Tests run without it.
+  expect(button!.y + button!.height + botCheck).toBeLessThanOrEqual(664);
+  await expect(page.getByText("No email is ever sent.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Tell us what happened" })).toHaveAttribute("href", /^mailto:/);
+});
+
 test("the file for security researchers hasn't expired", async ({ request }) => {
   const text = await (await request.get("/.well-known/security.txt")).text();
   const expires = text.match(/^Expires: (.+)$/m)?.[1] ?? "";
